@@ -1,0 +1,1504 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PlotterFlow — Рукописные конспекты на ЧПУ-плоттере из браузера</title>
+<style>
+@font-face {
+  font-family: "Ima Shrift";
+  src: url("./Ima_Shrift.ttf") format("truetype");
+  font-display: swap;
+}
+:root {
+  --bg: #0b101b;
+  --bg-soft: #111827;
+  --card: #151e30;
+  --card-2: #1c273d;
+  --tx: #eef2ff;
+  --mu: #94a3b8;
+  --ac: #6366f1;
+  --ac-h: #4f46e5;
+  --ac-2: #10b981;
+  --bd: #26334d;
+  --bad: #f87171;
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --radius: 14px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: radial-gradient(circle at 15% 0%, #172042 0%, var(--bg) 42%);
+  color: var(--tx);
+  min-height: 100vh;
+}
+a { color: inherit; text-decoration: none; }
+
+/* ---------- Header ---------- */
+header {
+  position: sticky; top: 0; z-index: 40;
+  background: rgba(11, 16, 27, 0.85);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--bd);
+}
+.nav {
+  max-width: 1280px; margin: 0 auto; padding: 12px 20px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.brand {
+  display: flex; align-items: center; gap: 10px;
+  font-weight: 800; font-size: 18px; letter-spacing: -0.3px;
+}
+.logo {
+  width: 34px; height: 34px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--ac), #3b82f6);
+  display: grid; place-items: center; font-size: 17px;
+  box-shadow: 0 4px 14px rgba(99,102,241,0.35);
+}
+.nav-links { display: flex; gap: 20px; color: var(--mu); font-size: 14px; font-weight: 500; }
+.nav-links a:hover { color: var(--tx); }
+.nav-cta { display: flex; gap: 10px; align-items: center; }
+
+/* ---------- Buttons ---------- */
+button, .btn {
+  font: inherit; font-weight: 600; color: var(--tx);
+  background: var(--card-2); border: 1px solid var(--bd);
+  border-radius: 9px; padding: 9px 15px; cursor: pointer;
+  transition: .16s ease; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+}
+button:hover:not(:disabled), .btn:hover { border-color: var(--ac); background: #222f49; }
+button.main, .btn.main {
+  background: linear-gradient(135deg, var(--ac), #4f46e5);
+  border-color: var(--ac); color: #fff;
+  box-shadow: 0 4px 16px rgba(99,102,241,0.28);
+}
+button.main:hover:not(:disabled), .btn.main:hover { filter: brightness(1.08); }
+button.tg, .btn.tg {
+  background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.45); color: #7dd3fc;
+}
+button.tg:hover, .btn.tg:hover { background: rgba(56, 189, 248, 0.24); color: #fff; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ---------- Hero ---------- */
+.container { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+.hero {
+  text-align: center; padding: 56px 0 38px;
+}
+.pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(99,102,241,0.14); border: 1px solid rgba(99,102,241,0.35);
+  color: #c7d2fe; font-size: 13px; font-weight: 600;
+  padding: 5px 14px; border-radius: 999px; margin-bottom: 18px;
+}
+.hero h1 {
+  font-size: clamp(28px, 4.4vw, 48px); line-height: 1.12;
+  letter-spacing: -0.8px; margin: 0 auto 16px; max-width: 820px;
+}
+.hero p {
+  color: var(--mu); font-size: clamp(15px, 1.5vw, 18px);
+  max-width: 680px; margin: 0 auto 26px;
+}
+.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+
+/* ---------- Steps ---------- */
+.sec-title { text-align: center; margin: 0 0 8px; font-size: 28px; letter-spacing: -0.4px; }
+.sec-sub { text-align: center; color: var(--mu); margin: 0 0 26px; }
+.steps {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 48px;
+}
+.step {
+  background: var(--card); border: 1px solid var(--bd); border-radius: var(--radius); padding: 20px;
+}
+.step-num {
+  width: 30px; height: 30px; border-radius: 8px;
+  background: rgba(99,102,241,0.18); color: #a5b4fc;
+  font-weight: 800; display: grid; place-items: center; margin-bottom: 10px;
+}
+.step h3 { margin: 0 0 6px; font-size: 17px; }
+.step p { margin: 0; color: var(--mu); font-size: 14px; }
+
+/* ---------- App Workspace ---------- */
+#app { scroll-margin-top: 76px; margin-bottom: 58px; }
+.app-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--card); border: 1px solid var(--bd); border-radius: var(--radius);
+  padding: 12px 16px; margin-bottom: 16px;
+}
+.key-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.workspace {
+  display: flex; gap: 20px; align-items: flex-start;
+}
+aside {
+  width: 470px; flex: none; display: flex; flex-direction: column; gap: 14px;
+}
+main.preview {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  position: sticky; top: 76px;
+  background: var(--card); border: 1px solid var(--bd); border-radius: var(--radius); padding: 16px;
+}
+.panel {
+  background: var(--card); border: 1px solid var(--bd); border-radius: var(--radius); padding: 16px;
+}
+.panel h2 {
+  font-size: 16px; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center;
+}
+.row { display: flex; gap: 10px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+.col { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+label { color: var(--mu); font-size: 13px; }
+input, select, textarea {
+  font: inherit; color: var(--tx); background: var(--bg);
+  border: 1px solid var(--bd); border-radius: 8px; padding: 8px 10px; min-width: 0;
+}
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--ac); }
+textarea { width: 100%; height: 135px; resize: vertical; line-height: 1.4; }
+input[type=number] { width: 82px; }
+input[type=text], select { flex: 1; }
+input[type=checkbox], input[type=range] { width: auto; padding: 0; accent-color: var(--ac); }
+.tabs {
+  display: flex; gap: 6px; background: var(--card); padding: 6px;
+  border-radius: 12px; border: 1px solid var(--bd);
+}
+.tabs button { flex: 1; border: 0; background: transparent; color: var(--mu); padding: 9px 10px; }
+.tabs button.active { background: var(--ac); color: #fff; }
+#drop {
+  display: block; border: 1.5px dashed var(--bd); border-radius: 10px;
+  padding: 20px; text-align: center; cursor: pointer; color: var(--mu);
+}
+#drop.over { border-color: var(--ac); color: var(--tx); }
+#drop input { display: none; }
+.good { color: var(--ok); font-weight: 600; }
+.bad { color: var(--bad); font-weight: 600; }
+.warn { color: var(--warn); font-weight: 600; }
+.zero-badge {
+  background: var(--bg); border: 1px solid var(--bd); border-radius: 8px;
+  padding: 8px 10px; font-size: 13px; margin-top: 8px;
+}
+.zero-badge b { color: #f87171; }
+.pen-box {
+  background: var(--bg-soft); border: 1px solid var(--bd); border-radius: 10px;
+  padding: 10px; margin-top: 10px;
+}
+canvas {
+  background: #fff; border: 1px solid var(--bd);
+  box-shadow: 0 8px 28px rgba(0,0,0,0.35); border-radius: 6px; max-width: 100%;
+}
+progress { width: 100%; height: 10px; accent-color: var(--ac); }
+#log {
+  height: 110px; overflow: auto; font: 12px/1.4 ui-monospace, Consolas, monospace;
+  color: #cbd5e1; background: #070b13; border: 1px solid var(--bd);
+  border-radius: 8px; padding: 8px; margin: 10px 0 0; white-space: pre-wrap;
+}
+.jog { display: grid; grid-template-columns: repeat(3, 44px); gap: 5px; }
+.jog button { padding: 8px 0; font-weight: 700; }
+details { margin-top: 10px; border-top: 1px solid var(--bd); padding-top: 8px; }
+summary { cursor: pointer; font-size: 13px; color: var(--mu); user-select: none; font-weight: 500; }
+.hidden { display: none !important; }
+
+/* ---------- Pricing ---------- */
+#pricing { scroll-margin-top: 76px; margin-bottom: 58px; }
+.pricing-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
+}
+.price-card {
+  background: var(--card); border: 1px solid var(--bd); border-radius: 16px;
+  padding: 24px; display: flex; flex-direction: column; position: relative;
+}
+.price-card.pop {
+  border-color: var(--ac);
+  background: linear-gradient(180deg, rgba(99,102,241,0.14), var(--card) 55%);
+  box-shadow: 0 12px 34px rgba(99,102,241,0.18);
+}
+.badge {
+  position: absolute; top: -11px; right: 18px;
+  background: var(--ac); color: #fff; font-size: 11.5px; font-weight: 700;
+  padding: 3px 10px; border-radius: 999px;
+}
+.price-name { font-size: 19px; font-weight: 700; margin: 0 0 6px; }
+.price-val { font-size: 30px; font-weight: 800; margin: 4px 0; }
+.price-alt { color: var(--mu); font-size: 14px; margin-bottom: 14px; }
+.price-list {
+  list-style: none; padding: 0; margin: 0 0 20px; display: flex; flex-direction: column; gap: 8px;
+  color: #cbd5e1; font-size: 14px; flex: 1;
+}
+.price-list li::before { content: "✓ "; color: var(--ok); font-weight: 800; }
+.pay-note { text-align: center; color: var(--mu); font-size: 13.5px; margin-top: 16px; }
+
+/* ---------- Footer ---------- */
+footer {
+  border-top: 1px solid var(--bd); padding: 24px 20px; text-align: center;
+  color: var(--mu); font-size: 13.5px;
+}
+
+/* ---------- Chat Widget ---------- */
+.chat-fab {
+  position: fixed; right: 20px; bottom: 20px; z-index: 60;
+  background: linear-gradient(135deg, var(--ac), #4f46e5); color: #fff;
+  border: 0; border-radius: 999px; padding: 12px 18px; font-weight: 700;
+  box-shadow: 0 10px 28px rgba(79,70,229,0.45);
+}
+.chat-box {
+  position: fixed; right: 20px; bottom: 76px; z-index: 60;
+  width: 340px; max-width: calc(100vw - 28px);
+  background: var(--card); border: 1px solid var(--bd); border-radius: 16px;
+  box-shadow: 0 16px 42px rgba(0,0,0,0.5); overflow: hidden;
+  display: flex; flex-direction: column; max-height: 490px;
+}
+.chat-head {
+  background: var(--card-2); padding: 12px 14px; border-bottom: 1px solid var(--bd);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.chat-msgs {
+  padding: 12px; overflow: auto; display: flex; flex-direction: column; gap: 8px; flex: 1;
+  min-height: 200px; max-height: 270px; background: var(--bg-soft);
+}
+.msg {
+  padding: 8px 11px; border-radius: 12px; font-size: 13.5px; max-width: 88%; line-height: 1.4;
+}
+.msg.bot { background: var(--card-2); align-self: flex-start; border-bottom-left-radius: 4px; }
+.msg.user { background: var(--ac); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+.chat-quick {
+  display: flex; flex-wrap: wrap; gap: 5px; padding: 8px 10px;
+  border-top: 1px solid var(--bd); background: var(--card);
+}
+.chat-quick button {
+  font-size: 11.5px; padding: 5px 8px; border-radius: 999px; font-weight: 500;
+}
+.chat-form {
+  display: flex; gap: 6px; padding: 9px 10px; border-top: 1px solid var(--bd); background: var(--card);
+}
+.chat-form input { flex: 1; padding: 7px 10px; font-size: 13px; }
+.chat-tg {
+  padding: 8px 10px; border-top: 1px solid var(--bd); background: var(--bg-soft); text-align: center;
+}
+
+@media (max-width: 980px) {
+  .workspace { flex-direction: column; }
+  aside { width: 100%; }
+  main.preview { position: static; width: 100%; }
+  .steps, .pricing-grid { grid-template-columns: 1fr; }
+  .nav-links { display: none; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="nav">
+    <a href="#" class="brand"><div class="logo">PF</div>PlotterFlow</a>
+    <nav class="nav-links">
+      <a href="#how">Как работает</a>
+      <a href="#app">Генератор и станок</a>
+      <a href="#pricing">Тарифы</a>
+    </nav>
+    <div class="nav-cta">
+      <a href="#app" class="btn">Открыть панель</a>
+      <a href="https://t.me/PlotterFlowBot" target="_blank" rel="noopener" class="btn tg">Telegram-бот</a>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <section class="hero">
+    <div class="pill">⚡ Работает прямо в браузере · USB Web Serial API</div>
+    <h1>Рукописные конспекты на ЧПУ-плоттере за 1 минуту</h1>
+    <p>Вставь текст лекции или формулы — получи готовый G-code под тетрадь в клетку без лишних подъёмов пера и запусти станок напрямую с компьютера.</p>
+    <div class="hero-actions">
+      <a href="#app" class="btn main">🚀 Запустить генератор</a>
+      <a href="https://t.me/PlotterFlowBot" target="_blank" rel="noopener" class="btn tg">🔑 Получить ключ в @PlotterFlowBot</a>
+    </div>
+  </section>
+
+  <section id="how">
+    <h2 class="sec-title">Как это работает</h2>
+    <p class="sec-sub">Никаких сложных программ — весь процесс в одном окне</p>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <h3>Вставь текст или формулы</h3>
+        <p>Поддерживаются дроби, степени, обычный текст и загрузка своих SVG / G-code файлов.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <h3>Настрой лист и почерк</h3>
+        <p>Выбери правую или левую страницу тетради (5×5 мм), живой разброс букв и посмотри точный ноль.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <h3>Подключи плоттер и печатай</h3>
+        <p>Подключается по USB в Chrome, Edge или Opera. Есть переключение режимов пера Z−, Z+ и серво M3/M5.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- РАБОЧАЯ ПАНЕЛЬ -->
+  <section id="app">
+    <div class="app-bar">
+      <div>
+        <strong style="font-size:16px">Рабочая панель PlotterFlow</strong>
+        <div style="font-size:12.5px;color:var(--mu)" id="licenseStatus">Режим: Триал · осталось генераций: 5 из 5</div>
+      </div>
+      <div class="key-row">
+        <input type="text" id="licenseKey" placeholder="Введите ключ из @PlotterFlowBot" style="width:230px">
+        <button id="btnActivate">Активировать</button>
+      </div>
+    </div>
+
+    <div class="workspace">
+      <aside>
+        <div class="tabs">
+          <button id="tabText" class="active">✍️ Текст → Плоттер</button>
+          <button id="tabFile">📁 Свой SVG / G-code</button>
+        </div>
+
+        <!-- РЕЖИМ 1: ГЕНЕРАТОР -->
+        <div class="panel" id="secText">
+          <h2>Генератор конспекта <span id="charCount" style="font-size:12.5px;color:var(--mu);font-weight:500">0 симв.</span></h2>
+          <textarea id="tx" placeholder="Введите текст или формулы...">Привет! Это конспект, написанный роботом-плоттером.
+Формула: x^2 + (a+b)/c = 3/4</textarea>
+
+          <div class="row">
+            <div class="col">
+              <label>Шрифт</label>
+              <select id="ff"></select>
+            </div>
+            <div class="col" style="flex:0 0 145px">
+              <label>Свой TTF/OTF</label>
+              <input type="file" id="fu" accept=".ttf,.otf,.woff,.woff2" style="width:100%;font-size:12px;padding:5px">
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col">
+              <label>Режим текста</label>
+              <select id="md">
+                <option value="m">Математика (дроби, степени)</option>
+                <option value="t">Обычный текст</option>
+              </select>
+            </div>
+            <div class="col" style="flex:0 0 120px">
+              <label>Пропуск дробь, кл.</label>
+              <input type="number" id="fs" value="1" min="0" step="1" style="width:100%">
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col">
+              <label>Размер букв, мм</label>
+              <input type="number" id="sz" value="5.5" step="0.5" style="width:100%">
+            </div>
+            <div class="col">
+              <label>Строка, мм</label>
+              <input type="number" id="lh" value="5" step="0.5" style="width:100%">
+            </div>
+            <div class="col">
+              <label>Поле справа, мм</label>
+              <input type="number" id="mr" value="10" step="0.5" style="width:100%">
+            </div>
+          </div>
+
+          <div class="row">
+            <label style="flex:1">Живость почерка: <b id="jv">3</b></label>
+            <input type="range" id="jt" min="0" max="10" value="3">
+            <label><input type="checkbox" id="jf" checked> по ширине</label>
+          </div>
+
+          <details>
+            <summary>Тонкая настройка скелета (подъёмы пера)</summary>
+            <div class="row">
+              <label>Возврат по линии, мм</label>
+              <input type="number" id="rt" value="4" step="0.5">
+            </div>
+            <div class="row">
+              <label>Склеивать разрыв меньше, мм</label>
+              <input type="number" id="jg" value="0.5" step="0.1">
+            </div>
+          </details>
+
+          <div class="row" style="margin-top:12px">
+            <button id="go" class="main" style="flex:1">Построить на листе</button>
+            <button id="dsvg" title="Скачать векторный файл">Скачать SVG</button>
+          </div>
+          <div id="genSt" class="row" style="color:var(--mu);font-size:13px"></div>
+        </div>
+
+        <!-- РЕЖИМ 2: ФАЙЛ -->
+        <div class="panel hidden" id="secFile">
+          <h2>Загрузка SVG или G-code</h2>
+          <label id="drop">
+            <input type="file" id="file" accept=".svg,.gcode,.gc,.nc,.ngc,.txt">
+            <span id="fn">Перетащите G-code или SVG сюда<br>или нажмите, чтобы выбрать</span>
+          </label>
+          <div id="info" class="row" style="color:var(--mu);font-size:13px"></div>
+        </div>
+
+        <!-- БУМАГА -->
+        <div class="panel">
+          <h2>Бумага и сторона листа</h2>
+          <div class="row">
+            <select id="pap">
+              <option value="notebook">Тетрадь в клетку (130×200 мм)</option>
+              <option value="a4">Лист А4 (210×297 мм)</option>
+              <option value="custom">Свой размер</option>
+            </select>
+          </div>
+          <div class="row">
+            <select id="side">
+              <option value="right">Правый лист — ноль справа внизу</option>
+              <option value="left">Левый лист — ноль слева внизу</option>
+            </select>
+          </div>
+          <div id="zeroBadge" class="zero-badge"></div>
+
+          <div class="row">
+            <label>Ширина</label><input type="number" id="pw" value="130">
+            <label>Высота</label><input type="number" id="ph" value="200"><label>мм</label>
+          </div>
+          <div class="row">
+            <label>Текст: слева</label><input type="number" id="tl" value="10" step="0.5">
+            <label>сверху</label><input type="number" id="tt" value="10" step="0.5"><label>мм</label>
+          </div>
+          <div class="row">
+            <label>Ноль: от верха</label><input type="number" id="zt" value="200">
+            <label>от бока</label><input type="number" id="zs" value="10"><label>мм</label>
+          </div>
+          <details>
+            <summary>Ручная подгонка позиции (для SVG/G-code)</summary>
+            <div class="row">
+              <label>Масштаб</label><input type="number" id="sc" value="100" step="1"><label>%</label>
+              <label><input type="checkbox" id="rot"> повернуть на 90°</label>
+            </div>
+            <div class="row">
+              <label>Слева</label><input type="number" id="ox" value="0" step="0.5">
+              <label>Снизу</label><input type="number" id="oy" value="0" step="0.5"><label>мм</label>
+            </div>
+            <div class="row">
+              <label>Поля</label><input type="number" id="mg" value="8">
+              <button id="bfit">Вписать</button>
+              <button id="bcen">По центру</button>
+              <button id="bsnap">К клетке</button>
+              <button id="bfw">По ширине</button>
+            </div>
+          </details>
+        </div>
+
+        <!-- ПЛОТТЕР USB -->
+        <div class="panel">
+          <h2>Плоттер (USB) <span id="cs" class="bad">нет связи</span></h2>
+          <div class="row">
+            <select id="baud"><option>115200</option><option>250000</option><option>57600</option><option>9600</option></select>
+            <button id="bc" class="main">Подключить</button>
+          </div>
+          <div class="row"><label><input type="checkbox" id="wok" checked> ждать «ok» после каждой строки</label></div>
+
+          <div class="pen-box">
+            <div class="col">
+              <label>Тип подъёма пера (для разных плоттеров)</label>
+              <select id="penMode">
+                <option value="z_neg">Ось Z− (по умолчанию: G0 Z-3.5 / G0 Z0)</option>
+                <option value="m3_s1000">Сервопривод GRBL (M5 вверх / M3 S1000 вниз)</option>
+                <option value="z_pos">Ось Z+ стандарт (G0 Z5 вверх / G0 Z0 вниз)</option>
+                <option value="m3_inv">Инверсный серво (M3 S1000 вверх / M5 вниз)</option>
+                <option value="custom">Свои команды (вручную)</option>
+              </select>
+            </div>
+            <div class="row" style="margin-top:8px">
+              <div class="col"><label>Поднять</label><input type="text" id="pu" value="G0 Z-3.5"></div>
+              <div class="col"><label>Опустить</label><input type="text" id="pd" value="G0 Z0"></div>
+            </div>
+            <div id="penHint" style="font-size:12px;color:var(--mu);margin-top:6px"></div>
+          </div>
+
+          <details>
+            <summary>Скорости и пауза пера</summary>
+            <div class="row">
+              <label>Письмо</label><input type="number" id="fd" value="2000">
+              <label>Переезд</label><input type="number" id="ft" value="5000"><label>мм/мин</label>
+            </div>
+            <div class="row"><label>Пауза после подъёма/опускания</label><input type="number" id="pdl" value="0.1" step="0.05"><label>сек</label></div>
+          </details>
+
+          <div class="row" style="margin-top:12px">
+            <div class="jog">
+              <button data-j="0,0,1" title="Перо выше">Z+</button>
+              <button data-j="0,1" title="Вперёд">↑</button>
+              <button data-j="0,0,-1" title="Перо ниже">Z−</button>
+              <button data-j="-1,0" title="Влево">←</button>
+              <button data-j="0,-1" title="Назад">↓</button>
+              <button data-j="1,0" title="Вправо">→</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;flex:1">
+              <select id="js"><option value="1">шаг 1 мм</option><option value="5" selected>шаг 5 мм</option><option value="20">шаг 20 мм</option></select>
+              <button id="bz" title="Установить текущую точку как ноль">Здесь ноль (G92)</button>
+            </div>
+          </div>
+          <div class="row">
+            <button id="bup" style="flex:1">Перо вверх</button>
+            <button id="bdn" style="flex:1">Перо вниз</button>
+          </div>
+          <div class="row">
+            <button id="brun" class="main" style="flex:2">▶ Печатать</button>
+            <button id="bpause" disabled style="flex:1">Пауза</button>
+            <button id="bstop" disabled style="flex:1">Стоп</button>
+          </div>
+          <div class="row"><progress id="pr" value="0" max="1"></progress></div>
+          <div class="row"><button id="bsave" style="width:100%">Скачать готовый .gcode</button></div>
+          <pre id="log"></pre>
+        </div>
+      </aside>
+
+      <main class="preview">
+        <div id="st" style="font-size:13.5px;color:var(--mu)"></div>
+        <canvas id="cv"></canvas>
+        <div id="hint" style="color:var(--mu);font-size:13px;max-width:560px;text-align:center"></div>
+      </main>
+    </div>
+  </section>
+
+  <!-- ТАРИФЫ -->
+  <section id="pricing">
+    <h2 class="sec-title">Простые и честные тарифы</h2>
+    <p class="sec-sub">Оплата через Telegram-бот @PlotterFlowBot в рублях и сомах</p>
+    <div class="pricing-grid">
+      <div class="price-card">
+        <div class="price-name">Триал</div>
+        <div class="price-val">0 ₽</div>
+        <div class="price-alt">0 сом · 5 генераций</div>
+        <ul class="price-list">
+          <li>Управление плоттером из браузера</li>
+          <li>Генератор SVG и G-code</li>
+          <li>5 бесплатных генераций (проверить станок)</li>
+          <li>1 базовый рукописный шрифт</li>
+        </ul>
+        <a href="https://t.me/PlotterFlowBot" target="_blank" rel="noopener" class="btn" style="width:100%">Получить в Telegram</a>
+      </div>
+
+      <div class="price-card pop">
+        <div class="badge">Популярный</div>
+        <div class="price-name">Базовый</div>
+        <div class="price-val">249 ₽</div>
+        <div class="price-alt">260 сом · 7 дней</div>
+        <ul class="price-list">
+          <li>Безлимит на генерацию и управление</li>
+          <li>2 готовых рукописных шрифта</li>
+          <li>Форматы тетрадь А5 и лист А4</li>
+          <li>Базовая «живость» почерка</li>
+        </ul>
+        <a href="https://t.me/PlotterFlowBot" target="_blank" rel="noopener" class="btn main" style="width:100%">Оплатить в @PlotterFlowBot</a>
+      </div>
+
+      <div class="price-card">
+        <div class="price-name">PRO</div>
+        <div class="price-val">599 ₽</div>
+        <div class="price-alt">620 сом · 30 дней</div>
+        <ul class="price-list">
+          <li>Всё из Базового на 30 дней без лимитов</li>
+          <li>Вся библиотека + загрузка своих TTF/OTF</li>
+          <li>Полная настройка «живого почерка»</li>
+          <li>Отлично для конспектов на заказ</li>
+        </ul>
+        <a href="https://t.me/PlotterFlowBot" target="_blank" rel="noopener" class="btn" style="width:100%">Оформить PRO в Telegram</a>
+      </div>
+    </div>
+    <p class="pay-note">Оплата в рублях (РФ / СБП / ЮMoney) и в сомах (MBANK / Элкарт) через <strong>@PlotterFlowBot</strong>.</p>
+  </section>
+</div>
+
+<footer>
+  PlotterFlow © 2026 · Вопросы и ключи доступа: <a href="https://t.me/PlotterFlowBot" target="_blank" rel="noopener" style="color:#7dd3fc">@PlotterFlowBot</a>
+</footer>
+
+<!-- ВСТРОЕННЫЙ ЧАТ ПОДДЕРЖКИ -->
+<button class="chat-fab" id="chatToggle">💬 Поддержка</button>
+<div class="chat-box hidden" id="chatBox">
+  <div class="chat-head">
+    <strong>Чат PlotterFlow</strong>
+    <button id="chatClose" style="padding:3px 8px;font-size:12px">✕</button>
+  </div>
+  <div class="chat-msgs" id="chatMsgs"></div>
+  <div class="chat-quick">
+    <button data-q="Как оплатить?">Как оплатить?</button>
+    <button data-q="Не подключается по USB">USB не работает</button>
+    <button data-q="Перо не поднимается">Перо не поднимается</button>
+    <button data-q="Как загрузить шрифт?">Свой шрифт</button>
+  </div>
+  <form class="chat-form" id="chatForm">
+    <input type="text" id="chatInput" placeholder="Напишите вопрос...">
+    <button type="submit" class="main" style="padding:7px 11px">➤</button>
+  </form>
+  <div class="chat-tg">
+    <a href="https://t.me/PlotterFlowBot" target="_blank" rel="noopener" style="color:#7dd3fc;font-size:12.5px;font-weight:600">Открыть живой чат в @PlotterFlowBot →</a>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const PRESET = { notebook: [130, 200], a4: [210, 297] };
+const PEN_PRESETS = {
+  z_neg: { pu: 'G0 Z-3.5', pd: 'G0 Z0', pdl: '0.1', hint: 'Режим по умолчанию для плоттеров с прижимом по Z− (подъём в минус).' },
+  m3_s1000: { pu: 'M5', pd: 'M3 S1000', pdl: '0.15', hint: 'Для китайских GRBL-плоттеров с сервоприводом (при необходимости замените S1000 на S250 или S500).' },
+  z_pos: { pu: 'G0 Z5', pd: 'G0 Z0', pdl: '0.1', hint: 'Стандартная ось Z+ (вверх +5 мм, вниз 0 мм).' },
+  m3_inv: { pu: 'M3 S1000', pd: 'M5', pdl: '0.15', hint: 'Для инвертированного сервопривода (M3 вверх, M5 вниз).' },
+  custom: { hint: 'Ручной ввод: впишите любые команды вашего плоттера в поля «Поднять» и «Опустить».' }
+};
+
+let base = [], bw = 0, bh = 0, lastSVG = '', mode = 'text';
+
+/* ---------- Лицензионный ключ (локальное сохранение; реальная проверка подключается к боту/серверу) ---------- */
+const TRIAL_LIMIT = 5;
+const getUsed = () => +(localStorage.getItem('pf_trial_used') || 0);
+const setUsed = n => localStorage.setItem('pf_trial_used', String(n));
+const hasKey = () => Boolean((localStorage.getItem('pf_license_key') || '').trim());
+
+function refreshLicenseUI() {
+  const k = (localStorage.getItem('pf_license_key') || '').trim();
+  if (k) {
+    $('licenseKey').value = k;
+    $('licenseStatus').innerHTML = `Ключ сохранён: <span class="good">${k.slice(0, 12)}${k.length > 12 ? '…' : ''}</span> (полный доступ)`;
+  } else {
+    const left = Math.max(0, TRIAL_LIMIT - getUsed());
+    $('licenseStatus').innerHTML = `Режим: Триал · осталось генераций: <span class="${left ? 'warn' : 'bad'}">${left} из ${TRIAL_LIMIT}</span>`;
+  }
+}
+$('btnActivate').onclick = () => {
+  const v = $('licenseKey').value.trim();
+  if (!v) return alert('Введите ключ, полученный в @PlotterFlowBot');
+  localStorage.setItem('pf_license_key', v);
+  refreshLicenseUI();
+  alert('Ключ сохранён локально. Реальная серверная проверка подключается через API @PlotterFlowBot.');
+};
+refreshLicenseUI();
+
+function updateCharCount() {
+  const n = $('tx').value.length;
+  const el = $('charCount');
+  el.textContent = n + ' симв.';
+  el.className = '';
+}
+$('tx').addEventListener('input', updateCharCount);
+updateCharCount();
+
+/* ---------- Вкладки ---------- */
+$('tabText').onclick = () => {
+  mode = 'text';
+  $('tabText').classList.add('active');
+  $('tabFile').classList.remove('active');
+  $('secText').classList.remove('hidden');
+  $('secFile').classList.add('hidden');
+};
+$('tabFile').onclick = () => {
+  mode = 'file';
+  $('tabFile').classList.add('active');
+  $('tabText').classList.remove('active');
+  $('secFile').classList.remove('hidden');
+  $('secText').classList.add('hidden');
+};
+
+/* ---------- Сохранение настроек ---------- */
+const KEEP = ['baud','wok','pap','pw','ph','mg','penMode','pu','pd','fd','ft','pdl','js','side','zt','zs','tl','tt','sz','lh','mr','jt','rt','jg'];
+try {
+  const s = JSON.parse(localStorage.getItem('plotter_pro_v4') || '{}');
+  KEEP.forEach(k => {
+    const e = $(k);
+    if (k in s && e) {
+      if (e.type === 'checkbox') e.checked = s[k];
+      else e.value = s[k];
+    }
+  });
+} catch (e) {}
+
+function save() {
+  try {
+    const s = {};
+    KEEP.forEach(k => {
+      const e = $(k);
+      if (e) s[k] = e.type === 'checkbox' ? e.checked : e.value;
+    });
+    localStorage.setItem('plotter_pro_v4', JSON.stringify(s));
+  } catch (e) {}
+}
+
+function applyPenMode(fromUser) {
+  const m = $('penMode').value;
+  const p = PEN_PRESETS[m] || PEN_PRESETS.custom;
+  if (fromUser && m !== 'custom') {
+    $('pu').value = p.pu;
+    $('pd').value = p.pd;
+    $('pdl').value = p.pdl;
+  }
+  $('penHint').textContent = p.hint;
+  save();
+}
+$('penMode').onchange = () => applyPenMode(true);
+['pu', 'pd'].forEach(id => {
+  $(id).oninput = () => {
+    $('penMode').value = 'custom';
+    $('penHint').textContent = PEN_PRESETS.custom.hint;
+    save();
+  };
+});
+applyPenMode(false);
+$('jv').textContent = $('jt').value;
+
+/* ---------- Шрифты ---------- */
+const fonts = ["Ima Shrift", "Segoe Script", "Segoe Print", "Ink Free", "Lucida Handwriting"];
+function addFonts(l) {
+  $('ff').innerHTML = l.map(f => `<option value="${f}">${f === 'Ima Shrift' ? 'Ima Shrift (основной)' : f}</option>`).join('');
+}
+addFonts(fonts);
+$('jt').oninput = () => { $('jv').textContent = $('jt').value; save(); };
+$('fu').onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    const n = 'U' + Date.now();
+    const ff = new FontFace(n, await f.arrayBuffer());
+    await ff.load();
+    document.fonts.add(ff);
+    fonts.unshift(n);
+    addFonts(fonts);
+    $('ff').value = n;
+    $('genSt').textContent = 'Шрифт загружен: ' + f.name;
+  } catch (x) {
+    $('genSt').textContent = 'Не удалось открыть шрифт';
+  }
+};
+
+/* ---------- Скелетизация и обход графа ---------- */
+function thin(a, w, h) {
+  let ch = true;
+  while (ch) {
+    ch = false;
+    for (let s = 0; s < 2; s++) {
+      const d = [];
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const i = y * w + x;
+          if (!a[i]) continue;
+          const p2 = a[i - w], p3 = a[i - w + 1], p4 = a[i + 1], p5 = a[i + w + 1];
+          const p6 = a[i + w], p7 = a[i + w - 1], p8 = a[i - 1], p9 = a[i - w - 1];
+          const B = p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9;
+          if (B < 2 || B > 6) continue;
+          const A = (!p2 && p3) + (!p3 && p4) + (!p4 && p5) + (!p5 && p6) + (!p6 && p7) + (!p7 && p8) + (!p8 && p9) + (!p9 && p2);
+          if (A !== 1) continue;
+          if (s === 0) { if (p2 * p4 * p6 || p4 * p6 * p8) continue; }
+          else { if (p2 * p4 * p8 || p2 * p6 * p8) continue; }
+          d.push(i);
+        }
+      }
+      for (const i of d) a[i] = 0;
+      if (d.length) ch = true;
+    }
+  }
+}
+
+function rdp(p, e) {
+  if (p.length < 3) return p;
+  const [a, b] = [p[0], p[p.length - 1]];
+  let m = 0, k = 0;
+  const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1e-9;
+  for (let i = 1; i < p.length - 1; i++) {
+    const d = Math.abs(dy * p[i][0] - dx * p[i][1] + b[0] * a[1] - b[1] * a[0]) / L;
+    if (d > m) { m = d; k = i; }
+  }
+  return m > e ? rdp(p.slice(0, k + 1), e).slice(0, -1).concat(rdp(p.slice(k), e)) : [a, b];
+}
+
+function skelStrokes(a, w, h, retr, pen0) {
+  const N = w * h;
+  const D8 = [1, -1, w, -w, w + 1, w - 1, -w + 1, -w - 1];
+  const ring = [-w, -w + 1, 1, w + 1, w, w - 1, -1, -w - 1];
+  const nid = new Int32Array(N).fill(-1);
+  const vis = new Uint8Array(N);
+  const npix = [];
+  let nn = 0;
+  const kind = new Uint8Array(N), iso = [];
+
+  for (let i = w + 1; i < N - w - 1; i++) {
+    if (!a[i]) continue;
+    let B = 0, A = 0;
+    for (let k = 0; k < 8; k++) {
+      const r = a[i + ring[k]];
+      B += r;
+      if (!r && a[i + ring[(k + 1) & 7]]) A++;
+    }
+    if (B === 1) kind[i] = 1;
+    else if (A >= 3) kind[i] = 2;
+    else if (B === 0) iso.push(i);
+  }
+  for (let i = 0; i < N; i++) {
+    if (kind[i] === 1) { nid[i] = nn++; npix.push(i); }
+    else if (kind[i] === 2 && nid[i] < 0) {
+      const id = nn++, st = [i];
+      nid[i] = id;
+      while (st.length) {
+        const c = st.pop(); npix.push(c);
+        for (const d of D8) {
+          const k = c + d;
+          if (kind[k] === 2 && nid[k] < 0) { nid[k] = id; st.push(k); }
+        }
+      }
+    }
+  }
+  const edges = [], seen = new Set();
+  function walk(s, j) {
+    const nA = nid[s];
+    if (nid[j] >= 0) {
+      if (nid[j] === nA) return;
+      const key = Math.min(s, j) * N + Math.max(s, j);
+      if (seen.has(key)) return;
+      seen.add(key);
+      edges.push({ a: nA, b: nid[j], p: [s, j] });
+      return;
+    }
+    if (vis[j]) return;
+    vis[j] = 1;
+    const p = [s, j];
+    let prev = s, c = j;
+    for (;;) {
+      let nx = -1, end = -1;
+      for (const d of D8) {
+        const k = c + d;
+        if (k === prev || !a[k]) continue;
+        if (nid[k] >= 0) {
+          if (nid[k] !== nA || p.length >= 4) { end = k; break; }
+          continue;
+        }
+        if (!vis[k] && nx < 0) nx = k;
+      }
+      if (end >= 0) { p.push(end); edges.push({ a: nA, b: nid[end], p }); return; }
+      if (nx < 0) { const id = nn++; nid[c] = id; npix.push(c); edges.push({ a: nA, b: id, p }); return; }
+      vis[nx] = 1; p.push(nx); prev = c; c = nx;
+    }
+  }
+  const sweep = () => {
+    for (let q = 0; q < npix.length; q++) {
+      const s = npix[q];
+      for (const d of D8) { const j = s + d; if (a[j]) walk(s, j); }
+    }
+  };
+  sweep();
+  const mark = new Uint8Array(N);
+  for (let i = w; i < N - w; i++) {
+    if (!a[i] || vis[i] || nid[i] >= 0 || mark[i]) continue;
+    const st = [i], comp = []; mark[i] = 1;
+    while (st.length) {
+      const c = st.pop(); comp.push(c);
+      for (const d of D8) {
+        const k = c + d;
+        if (a[k] && !vis[k] && nid[k] < 0 && !mark[k]) { mark[k] = 1; st.push(k); }
+      }
+    }
+    if (comp.length >= 8) { nid[i] = nn++; npix.push(i); sweep(); }
+  }
+  const xy = i => [i % w, (i / w) | 0];
+  for (const e of edges) {
+    const pts = e.p.map(xy);
+    if (e.a === e.b && pts.length > 3) {
+      const m = pts.length >> 1;
+      e.pts = rdp(pts.slice(0, m + 1), 1.6).slice(0, -1).concat(rdp(pts.slice(m), 1.6));
+    } else e.pts = rdp(pts, 1.6);
+    let L = 0;
+    for (let i = 1; i < e.pts.length; i++) L += Math.hypot(e.pts[i][0] - e.pts[i - 1][0], e.pts[i][1] - e.pts[i - 1][1]);
+    e.len = L; e.px = pts.length;
+  }
+  for (const i of iso) {
+    const px = i % w, py = (i / w) | 0, u = nn++, v = nn++;
+    edges.push({ a: u, b: v, pts: [[px, py], [px + 0.6, py]], len: 0.6, px: 3, p: [] });
+  }
+  const par = Array.from({ length: nn }, (_, i) => i);
+  const f = x => { while (par[x] !== x) x = par[x] = par[par[x]]; return x; };
+  for (const e of edges) par[f(e.a)] = f(e.b);
+  const comps = new Map();
+  for (const e of edges) { const r = f(e.a); if (!comps.has(r)) comps.set(r, []); comps.get(r).push(e); }
+  const list = [];
+  for (const es of comps.values()) {
+    let px = 0, mx = 1e9;
+    for (const e of es) { px += e.px; for (const t of e.pts) if (t[0] < mx) mx = t[0]; }
+    if (px >= 1) list.push({ es, mx });
+  }
+  list.sort((p, q) => p.mx - q.mx);
+  const out = []; let pen = pen0;
+  for (const { es } of list) {
+    const st = route(es, pen, retr);
+    for (const s of st) out.push(s);
+    pen = out[out.length - 1][out[out.length - 1].length - 1];
+  }
+  return out;
+}
+
+function route(es, pen, retr) {
+  const adj = new Map(), pos = new Map(), deg = new Map();
+  for (const e of es) {
+    e.used = false;
+    for (const n of e.a === e.b ? [e.a] : [e.a, e.b]) {
+      if (!adj.has(n)) adj.set(n, []); adj.get(n).push(e);
+    }
+    if (!pos.has(e.a)) pos.set(e.a, e.pts[0]);
+    if (!pos.has(e.b)) pos.set(e.b, e.pts[e.pts.length - 1]);
+    deg.set(e.a, (deg.get(e.a) || 0) + 1);
+    deg.set(e.b, (deg.get(e.b) || 0) + 1);
+  }
+  const nodes = [...adj.keys()];
+  const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+  let cand = nodes.filter(n => deg.get(n) === 1); if (!cand.length) cand = nodes;
+  const nearest = (arr, from) => arr.reduce((b, n) => (!b || dist(pos.get(n), from) < dist(pos.get(b), from)) ? n : b, null);
+  let cur = nearest(cand, pen || [0, 0]), left = es.length, path = [], strokes = [];
+  const orient = (e, from) => e.a === from ? e.pts : e.pts.slice().reverse();
+  const other = (e, from) => e.a === from ? e.b : e.a;
+  const vec = pts => {
+    const q = pts[0];
+    for (let i = 1; i < pts.length; i++) if (dist(q, pts[i]) >= 3) return [pts[i][0] - q[0], pts[i][1] - q[1]];
+    const l = pts[pts.length - 1]; return [l[0] - q[0], l[1] - q[1]];
+  };
+  const lastDir = () => {
+    if (path.length < 2) return null;
+    const l = path[path.length - 1];
+    for (let i = path.length - 2; i >= 0; i--) if (dist(l, path[i]) >= 3) return [l[0] - path[i][0], l[1] - path[i][1]];
+    return null;
+  };
+  const cos = (u, v) => { const m = Math.hypot(u[0], u[1]) * Math.hypot(v[0], v[1]); return m ? (u[0] * v[0] + u[1] * v[1]) / m : 0; };
+  while (left > 0) {
+    const free = adj.get(cur).filter(e => !e.used);
+    if (free.length) {
+      const ld = lastDir(); let best = free[0], bs = -2;
+      for (const e of free) {
+        const s = ld ? cos(ld, vec(orient(e, cur))) : -dist(e.pts[0], e.pts[e.pts.length - 1]) * 0.001 + e.len;
+        if (s > bs) { bs = s; best = e; }
+      }
+      best.used = true; left--;
+      for (const t of orient(best, cur)) path.push(t);
+      cur = other(best, cur); continue;
+    }
+    const dd = new Map([[cur, 0]]), prev = new Map(), done = new Set();
+    for (;;) {
+      let u = null;
+      for (const [n, d] of dd) if (!done.has(n) && (u === null || d < dd.get(u))) u = n;
+      if (u === null) break; done.add(u);
+      if (u !== cur && adj.get(u).some(e => !e.used)) break;
+      for (const e of adj.get(u)) {
+        const v = other(e, u), nd = dd.get(u) + e.len;
+        if (!dd.has(v) || nd < dd.get(v)) { dd.set(v, nd); prev.set(v, [u, e]); }
+      }
+    }
+    const targets = nodes.filter(n => n !== cur && adj.get(n).some(e => !e.used));
+    let t = null;
+    for (const n of done) if (n !== cur && adj.get(n).some(e => !e.used)) { t = n; break; }
+    if (t !== null && dd.get(t) <= retr) {
+      const chain = [];
+      for (let n = t; n !== cur;) { const [u, e] = prev.get(n); chain.push([u, e]); n = u; }
+      chain.reverse();
+      for (const [u, e] of chain) for (const p of orient(e, u)) path.push(p);
+      cur = t;
+    } else {
+      strokes.push(path); path = []; cur = nearest(targets, pos.get(cur));
+    }
+  }
+  strokes.push(path);
+  return strokes.filter(s => s.length > 1);
+}
+
+/* ---------- Построение текста ---------- */
+async function buildText() {
+  const K = 12, fam = $('ff').value, sz = +$('sz').value, lh = +$('lh').value;
+  const [PW, PH] = paper(), ml = +$('tl').value || 0, mt = +$('tt').value || 0, mr = +$('mr').value || 0;
+  const jt = +$('jt').value, jf = $('jf').checked;
+  $('genSt').textContent = 'Загружаю шрифт и считаю траектории...';
+  await sleep(20);
+  const txt = $('tx').value, math = $('md').value === 'm';
+  await document.fonts.load(`20px "${fam}"`, txt);
+  await document.fonts.ready;
+  const maxW = (PW - ml - mr) * K;
+  if (maxW <= 20) throw Error('Слишком большие поля или узкий лист');
+
+  const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
+  const fnt = `${sz * K}px "${fam}"`, sf = sz * 0.85 * K;
+  x.font = fnt;
+  const sp = x.measureText(' ').width, pad = 0.8 * K, mw = s => x.measureText(s).width;
+  const EXP = String.raw`\^(?:\{[^{}]*\}|\([^()]*\)|[-−+]?(?:\d+(?:[.,]\d+)?|[A-Za-zα-ωΑ-Ω]))`;
+  const AT = String.raw`(?:[A-Za-z]*\((?:[^()]|\([^()]*\))*\)(?:${EXP})?)`;
+  const SI = String.raw`(?:(?:\d+(?:[.,]\d+)?[A-Za-zα-ωΑ-Ω]{0,2}|[A-Za-zα-ωΑ-Ω]{1,2})(?:${EXP})?)`;
+  const FR = new RegExp(String.raw`\{([^{}/]+)/([^{}/]+)\}|(?<![\p{L}\d/.,^])(${AT}|${SI})\s*/\s*(${AT}|${SI})(?![\p{L}\d/])`, 'gu');
+  const PWR = new RegExp(EXP, 'gu');
+  const runs = t => {
+    if (!math) return [{ s: t }];
+    const r = [], push = (u, sup) => { for (const q of u.split(/([*·])/)) { if (q === '*' || q === '·') r.push({ dot: 1, sup }); else if (q) r.push({ s: q, sup }); } };
+    let last = 0;
+    for (const m of t.matchAll(PWR)) {
+      if (m.index > last) push(t.slice(last, m.index), 0);
+      let e = m[0].slice(1); if (e[0] === '{' || e[0] === '(') e = e.slice(1, -1).trim();
+      push(e, 1); last = m.index + m[0].length;
+    }
+    if (last < t.length) push(t.slice(last), 0);
+    return r;
+  };
+  const fo = px => `${px}px "${fam}"`, SUP = 0.62;
+  const rw = (t, px) => {
+    let q = 0;
+    for (const r of runs(t)) { const p2 = r.sup ? px * SUP : px; if (r.dot) { q += 0.55 * p2; continue; } x.font = fo(p2); q += mw(r.s); }
+    x.font = fnt; return q;
+  };
+  const rd = (t, lx, px, y) => {
+    let q = lx;
+    for (const r of runs(t)) {
+      const p2 = r.sup ? px * SUP : px, yy = r.sup ? y - 0.42 * px : y;
+      if (r.dot) { x.beginPath(); x.arc(q + 0.275 * p2, yy - 0.32 * p2, Math.max(3, 0.06 * p2), 0, 7); x.fill(); q += 0.55 * p2; continue; }
+      x.font = fo(p2); x.fillText(r.s, q, yy); q += mw(r.s);
+    }
+    x.font = fnt; return q - lx;
+  };
+  const unp = t => {
+    t = t.trim();
+    if (t[0] === '(' && t[t.length - 1] === ')') {
+      let d = 0;
+      for (let i = 0; i < t.length; i++) { if (t[i] === '(') d++; else if (t[i] === ')' && --d === 0 && i < t.length - 1) return t; }
+      return t.slice(1, -1).trim();
+    }
+    return t;
+  };
+  let fr = [];
+  const mkWord = str => {
+    const segs = []; let last = 0;
+    if (math) {
+      for (const m of str.matchAll(/\uE000(\d+)\uE001/g)) {
+        if (m.index > last) segs.push({ s: str.slice(last, m.index) });
+        const [nu, de] = fr[+m[1]]; const wn = rw(nu, sf), wd = rw(de, sf);
+        segs.push({ n: nu, d: de, wn, wd, w: Math.max(wn, wd) + 2 * pad }); last = m.index + m[0].length;
+      }
+    }
+    if (last < str.length) segs.push({ s: str.slice(last) });
+    for (const g of segs) if (g.s !== undefined) g.w = rw(g.s, sz * K);
+    return { segs, w: segs.reduce((p, g) => p + g.w, 0), tall: segs.some(g => g.n !== undefined) };
+  };
+  const lines = [];
+  for (let par of txt.split('\n')) {
+    if (math) {
+      par = par.replace(/!=/g, '≠').replace(/<=/g, '≤').replace(/>=/g, '≥').replace(/->/g, '→').replace(/^\s*[*•]\s+/, '– ');
+      fr = [];
+      par = par.replace(FR, (m, a, b, c, d) => { fr.push([unp(a !== undefined ? a : c), unp(b !== undefined ? b : d)]); return '\uE000' + (fr.length - 1) + '\uE001'; });
+    }
+    const ws = par.split(' ').filter(Boolean).map(mkWord);
+    let cur = [], cw = 0;
+    const flush = j => { lines.push({ ws: cur, j, tall: cur.some(q => q.tall) }); cur = []; cw = 0; };
+    for (const wd of ws) {
+      const nw = cur.length ? cw + sp + wd.w : wd.w;
+      if (nw > maxW && cur.length) { flush(true); cur = [wd]; cw = wd.w; } else { cur.push(wd); cw = nw; }
+    }
+    flush(false);
+  }
+  const w = Math.ceil(maxW) + 40, skip = +$('fs').value || 0;
+  let P = [], y = mt;
+  for (let li = 0; li < lines.length; li++) {
+    const L = lines[li], rows = L.tall ? 2 : 1;
+    const hh = L.tall ? Math.ceil(sz * 3.2 * K) : Math.ceil(Math.max(lh, sz * 1.3) * K * 1.6);
+    const B = L.tall ? Math.ceil(sz * 1.9 * K) : hh * 0.62;
+    if (y + rows * lh > PH) break;
+    const y0 = y; y += rows * lh + (L.tall ? skip * lh : 0);
+    if (!L.ws.length) continue;
+    c.width = w; c.height = hh; x.font = fnt; x.fillStyle = '#000'; x.textBaseline = 'alphabetic';
+    const ws = L.ws, sw = ws.reduce((p, q) => p + q.w, 0), left = maxW - sw - sp * (ws.length - 1);
+    let sx = 1, gap = sp;
+    if (jf && L.j && ws.length > 1 && left > 0 && left < maxW * 0.35) { sx = 1 + Math.min(0.06, left / sw); gap = (maxW - sw * sx) / (ws.length - 1); }
+    const axis = 0.3 * sz * K, gp = 0.9 * K, cap = 0.72 * sf;
+    let cx = 20;
+    for (const wd of ws) {
+      x.save(); x.translate(cx, B); x.scale(sx, 1); let lx = 0;
+      for (const g of wd.segs) {
+        if (g.s !== undefined) rd(g.s, lx, sz * K, 0);
+        else { const by = -axis; x.fillRect(lx + pad * 0.4, by - 2, g.w - pad * 0.8, 4); rd(g.n, lx + (g.w - g.wn) / 2, sf, by - gp); rd(g.d, lx + (g.w - g.wd) / 2, sf, by + gp + cap); }
+        lx += g.w;
+      }
+      x.restore(); cx += wd.w * sx + gap;
+    }
+    const d = x.getImageData(0, 0, w, hh).data, a = new Uint8Array(w * hh);
+    for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3] > 110 ? 1 : 0;
+    thin(a, w, hh);
+    const ph = Math.random() * 6, off = (Math.random() - 0.5) * jt * 0.12, rot = (Math.random() - 0.5) * jt * 0.002;
+    const baseLine = L.tall ? lh + 0.3 * sz : lh * 0.92;
+    const lp = skelStrokes(a, w, hh, (+$('rt').value || 0) * K, [0, B]);
+    for (const p of lp) {
+      P.push(p.map(([px, py]) => {
+        let X = (px - 20) / K, Y = (py - B) / K; const j = jt * 0.05;
+        Y += j * Math.sin(X * 0.9 + ph) + off + X * rot;
+        X += j * 0.6 * Math.sin(Y * 1.3 + ph);
+        return [ml + X, y0 + baseLine + Y];
+      }));
+    }
+  }
+  const jg = +$('jg').value || 0, Q = [];
+  for (const p of P) {
+    const q = Q[Q.length - 1];
+    if (q && jg > 0 && Math.hypot(q[q.length - 1][0] - p[0][0], q[q.length - 1][1] - p[0][1]) < jg) q.push(...p);
+    else Q.push(p.slice());
+  }
+  P = Q;
+  if (!P.length) throw Error('Текст пуст или не поместился на лист');
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${PW}mm" height="${PH}mm" viewBox="0 0 ${PW} ${PH}"><rect width="${PW}" height="${PH}" fill="#fff"/>`;
+  let dl = 0;
+  for (const p of P) {
+    svg += `<path d="M${p.map(t => t[0].toFixed(2) + ' ' + t[1].toFixed(2)).join('L')}" fill="none" stroke="#111" stroke-width="0.35" stroke-linecap="round" stroke-linejoin="round"/>`;
+    for (let i = 1; i < p.length; i++) dl += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
+  }
+  lastSVG = svg + '</svg>';
+  setBaseExact(P.map(st => st.map(([x, y]) => [x, PH - y])));
+  $('genSt').textContent = `Готово: строк ${lines.length}, подъёмов пера ${P.length}, длина письма ${dl.toFixed(0)} мм.`;
+}
+$('go').onclick = () => {
+  if (!hasKey() && getUsed() >= TRIAL_LIMIT) {
+    $('genSt').innerHTML = 'Бесплатный лимит (5 генераций) исчерпан. <a href="https://t.me/PlotterFlowBot" target="_blank" style="color:#7dd3fc;text-decoration:underline">Оформите ключ в @PlotterFlowBot</a>';
+    return;
+  }
+  buildText()
+    .then(() => {
+      if (!hasKey()) {
+        setUsed(getUsed() + 1);
+        refreshLicenseUI();
+      }
+    })
+    .catch(e => { $('genSt').textContent = 'Ошибка: ' + e.message; });
+};
+$('dsvg').onclick = () => {
+  if (!lastSVG) return alert('Сначала постройте текст');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([lastSVG], { type: 'image/svg+xml' }));
+  a.download = 'konspekt.svg'; a.click();
+};
+
+/* ---------- Разбор SVG и G-code ---------- */
+function parseSVG(txt) {
+  const src = new DOMParser().parseFromString(txt, 'image/svg+xml').documentElement;
+  if (src.nodeName !== 'svg') throw Error('Файл не похож на SVG');
+  const holder = document.createElement('div');
+  holder.style.cssText = 'position:fixed;left:-99999px;top:0;visibility:hidden';
+  document.body.appendChild(holder);
+  const svg = document.importNode(src, true); holder.appendChild(svg);
+  try {
+    const unit = v => {
+      if (!v || /%/.test(v)) return null;
+      const m = /^\s*([\d.]+)\s*(mm|cm|in|pt|pc|px)?/.exec(v);
+      return m ? parseFloat(m[1]) * { mm: 1, cm: 10, in: 25.4, pt: 25.4 / 72, pc: 25.4 / 6, px: 25.4 / 96 }[m[2] || 'px'] : null;
+    };
+    const px = 25.4 / 96;
+    let wmm = unit(svg.getAttribute('width')), hmm = unit(svg.getAttribute('height'));
+    let vb = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+    if (vb.length !== 4 || vb.some(isNaN)) vb = [0, 0, (wmm || 800 * px) / px, (hmm || 600 * px) / px];
+    const mmU = wmm ? wmm / vb[2] : px;
+    svg.setAttribute('viewBox', vb.join(' ')); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('width', vb[2]); svg.setAttribute('height', vb[3]);
+    const rect = svg.getBoundingClientRect(), out = [];
+    svg.querySelectorAll('path,line,polyline,polygon,rect,circle,ellipse').forEach(el => {
+      if (el.closest('defs,clipPath,mask,symbol,pattern,marker') || !el.getTotalLength) return;
+      let L; try { L = el.getTotalLength(); } catch (e) { return; }
+      const m = el.getScreenCTM(); if (!L || !m) return;
+      const sc = Math.hypot(m.a, m.b) || 1;
+      const n = Math.min(20000, Math.max(2, Math.ceil(L * sc * mmU / 0.3)));
+      const gap = (L / (n - 1)) * sc * mmU * 3 + 0.01;
+      let cur = [], last = null;
+      for (let i = 0; i < n; i++) {
+        const p = el.getPointAtLength(i * L / (n - 1));
+        const X = ((m.a * p.x + m.c * p.y + m.e) - rect.left) * mmU;
+        const Y = -((m.b * p.x + m.d * p.y + m.f) - rect.top) * mmU;
+        if (last && Math.hypot(X - last[0], Y - last[1]) > gap) { if (cur.length > 1) out.push(cur); cur = []; }
+        cur.push([X, Y]); last = [X, Y];
+      }
+      if (cur.length > 1) out.push(cur);
+    });
+    return out;
+  } finally { holder.remove(); }
+}
+
+function parseG(txt) {
+  const clean = txt.replace(/\(.*?\)|;.*$/gm, '');
+  const zs = [...clean.matchAll(/Z\s*(-?\d*\.?\d+)/gi)].map(m => +m[1]);
+  const zmin = Math.min(...zs), zmax = Math.max(...zs), zmode = zs.length > 0 && zmin !== zmax, zth = (zmin + zmax) / 2;
+  const zv = t => { const m = /Z\s*(-?\d*\.?\d+)/i.exec(t || ''); return m ? +m[1] : NaN; };
+  const zU = zv($('pu') && $('pu').value), zD = zv($('pd') && $('pd').value), zset = isFinite(zU) && isFinite(zD) && zU !== zD;
+  const mmode = !zmode && /^\s*M0?[345]\b/im.test(clean);
+  let x = 0, y = 0, z = 0, abs = true, u = 1, g = 1, down = false, cur = null;
+  const out = [];
+  const flush = () => { if (cur && cur.length > 1) out.push(cur); cur = null; };
+  for (const raw of clean.split(/\r?\n/)) {
+    const line = raw.toUpperCase(), w = {}, codes = [];
+    line.replace(/([A-Z])\s*(-?\d*\.?\d+)/g, (_, l, v) => { (l === 'G' || l === 'M') ? codes.push(l + (+v)) : w[l] = parseFloat(v); });
+    for (const c of codes) {
+      if (c === 'G90') abs = true; else if (c === 'G91') abs = false; else if (c === 'G20') u = 25.4; else if (c === 'G21') u = 1;
+      else if (c === 'G92') { if (w.X !== undefined) x = w.X * u; if (w.Y !== undefined) y = w.Y * u; }
+      else if (mmode && (c === 'M3' || c === 'M4')) { flush(); down = true; }
+      else if (mmode && c === 'M5') { flush(); down = false; }
+      else if (/^G[0-3]$/.test(c)) g = +c[1];
+    }
+    if (zmode && w.Z !== undefined) {
+      z = abs ? w.Z * u : z + w.Z * u;
+      const d = zset ? Math.abs(z - zD) < Math.abs(z - zU) : z <= zth;
+      if (d !== down) { flush(); down = d; }
+    }
+    if (w.X === undefined && w.Y === undefined) continue;
+    const nx = w.X === undefined ? x : abs ? w.X * u : x + w.X * u;
+    const ny = w.Y === undefined ? y : abs ? w.Y * u : y + w.Y * u;
+    let pts = [[nx, ny]];
+    if (g >= 2) {
+      const cx = x + (w.I || 0) * u, cy = y + (w.J || 0) * u, r = Math.hypot(x - cx, y - cy);
+      const a0 = Math.atan2(y - cy, x - cx), a1 = Math.atan2(ny - cy, nx - cx), cw = g === 2;
+      let d = a1 - a0; if (cw) { if (d >= 0) d -= 2 * Math.PI; } else if (d <= 0) d += 2 * Math.PI;
+      const n = Math.min(2000, Math.max(2, Math.ceil(Math.abs(d) * r / 0.3))); pts = [];
+      for (let i = 1; i <= n; i++) { const a = a0 + d * i / n; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+    }
+    const drawing = (zmode || mmode) ? down : g > 0;
+    if (drawing) { if (!cur) cur = [[x, y]]; cur.push(...pts); } else flush();
+    x = nx; y = ny;
+  }
+  flush(); return out;
+}
+
+/* ---------- Размещение и предпросмотр ---------- */
+const paper = () => [+$('pw').value || 1, +$('ph').value || 1];
+const zero = () => { const [W, H] = paper(), zs = +$('zs').value || 0, zt = +$('zt').value || 0; return [$('side').value === 'right' ? W - zs : zs, H - zt]; };
+function sideUI() {
+  const r = $('side').value === 'right', zs = +$('zs').value || 0, zt = +$('zt').value || 0;
+  const posText = r ? `СПРАВА ВНИЗУ (${zs} мм от правого края, ${zt} мм от верха)` : `СЛЕВА ВНИЗУ (${zs} мм от левого края, ${zt} мм от верха)`;
+  $('zeroBadge').innerHTML = `📍 <b>Ноль плоттера:</b> ${posText}`;
+  $('hint').textContent = `Красная точка — ноль плоттера (${posText}). Текст: ${+$('tl').value || 0} мм слева, ${+$('tt').value || 0} мм сверху. Клетка = 5 мм.`;
+  draw();
+}
+function setBaseExact(strokes) {
+  let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
+  for (const s of strokes) for (const p of s) { a = Math.min(a, p[0]); b = Math.min(b, p[1]); c = Math.max(c, p[0]); d = Math.max(d, p[1]); }
+  if (!isFinite(a)) { base = []; bw = bh = 0; draw(); return; }
+  base = strokes.map(s => s.map(p => [p[0] - a, p[1] - b])); bw = c - a; bh = d - b;
+  $('rot').checked = false; $('sc').value = '100'; $('ox').value = a.toFixed(2); $('oy').value = b.toFixed(2); draw();
+}
+function setBase(strokes) {
+  let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
+  for (const s of strokes) for (const p of s) { a = Math.min(a, p[0]); b = Math.min(b, p[1]); c = Math.max(c, p[0]); d = Math.max(d, p[1]); }
+  if (!isFinite(a)) { base = []; bw = bh = 0; draw(); return; }
+  base = strokes.map(s => s.map(p => [p[0] - a, p[1] - b])); bw = c - a; bh = d - b; fit();
+}
+const dims = () => $('rot').checked ? [bh, bw] : [bw, bh];
+function placed() {
+  const s = $('rot').checked ? base.map(st => st.map(p => [bh - p[1], p[0]])) : base;
+  const k = $('sc').value / 100, ox = +$('ox').value, oy = +$('oy').value;
+  return s.map(st => st.map(p => [p[0] * k + ox, p[1] * k + oy]));
+}
+function fit() {
+  if (!base.length) return draw();
+  const [W, H] = paper(), m = +$('mg').value || 0, [w, h] = dims();
+  let k = Math.min((W - 2 * m) / w, (H - 2 * m) / h); if (!isFinite(k) || k <= 0) k = 1;
+  $('sc').value = (k * 100).toFixed(1); center();
+}
+function fitW() {
+  if (!base.length) return;
+  const [W, H] = paper(), m = +$('mg').value || 0, tl = +$('tl').value || 0, tt = +$('tt').value || 0, [w, h] = dims();
+  let k = (W - tl - m) / w; if (!isFinite(k) || k <= 0) k = 1;
+  $('sc').value = (k * 100).toFixed(1); $('ox').value = tl.toFixed(1); $('oy').value = (H - tt - h * k).toFixed(1); draw();
+}
+function center() {
+  const [W, H] = paper(), k = $('sc').value / 100, [w, h] = dims();
+  $('ox').value = ((W - w * k) / 2).toFixed(1); $('oy').value = ((H - h * k) / 2).toFixed(1); draw();
+}
+function draw() {
+  const c = $('cv'), [W, H] = paper(), dpr = devicePixelRatio || 1;
+  const s = Math.min(Math.max(240, c.parentElement.clientWidth - 36) / W, Math.max(360, innerHeight - 180) / H);
+  c.style.width = W * s + 'px'; c.style.height = H * s + 'px';
+  c.width = Math.round(W * s * dpr); c.height = Math.round(H * s * dpr);
+  const x = c.getContext('2d');
+  x.setTransform(s * dpr, 0, 0, -s * dpr, 0, H * s * dpr);
+  x.lineWidth = 0.8 / s; x.strokeStyle = '#b9d0ea'; x.beginPath();
+  for (let i = 0; i <= W; i += 5) { x.moveTo(i, 0); x.lineTo(i, H); }
+  for (let j = 0; j <= H; j += 5) { x.moveTo(0, j); x.lineTo(W, j); }
+  x.stroke();
+  let out = 0;
+  if (base.length) {
+    x.lineWidth = Math.max(0.35, 1.4 / s); x.strokeStyle = '#14213d'; x.lineJoin = x.lineCap = 'round'; x.beginPath();
+    for (const st of placed()) st.forEach((p, i) => {
+      i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]);
+      if (p[0] < -0.01 || p[1] < -0.01 || p[0] > W + 0.01 || p[1] > H + 0.01) out++;
+    });
+    x.stroke();
+    const k = $('sc').value / 100, [w, h] = dims();
+    $('st').innerHTML = `Область: ${(w * k).toFixed(1)} × ${(h * k).toFixed(1)} мм` + (out ? ` · <span class="bad">${out} точек за краем листа</span>` : ` · <span class="good">помещается на лист</span>`);
+  } else $('st').textContent = 'Введите текст слева и нажмите «Построить на листе»';
+  const [zx, zy] = zero(); x.fillStyle = '#d32f2f'; x.beginPath(); x.arc(zx, zy, Math.max(1.5, 5 / s), 0, 7); x.fill();
+}
+
+async function load(f) {
+  if (!f) return;
+  try {
+    const t = await f.text();
+    const st = /\.svg$/i.test(f.name) || /<svg[\s>]/i.test(t.slice(0, 2000)) ? parseSVG(t) : parseG(t);
+    if (!st.length) throw Error('В файле не найдено линий для рисования');
+    $('fn').textContent = f.name; $('info').textContent = `Линий: ${st.length}`; setBase(st);
+  } catch (e) { alert(e.message); }
+}
+$('file').onchange = e => load(e.target.files[0]);
+const dz = $('drop');
+['dragover', 'dragenter'].forEach(n => dz.addEventListener(n, e => { e.preventDefault(); dz.classList.add('over'); }));
+['dragleave', 'drop'].forEach(n => dz.addEventListener(n, () => dz.classList.remove('over')));
+dz.addEventListener('drop', e => { e.preventDefault(); load(e.dataTransfer.files[0]); });
+
+function genGcode() {
+  const up0 = $('pu').value.trim(), dn0 = $('pd').value.trim(), fd = $('fd').value, ft = $('ft').value;
+  const f = v => v.toFixed(2), dl = +$('pdl').value || 0;
+  const dw = dl > 0 ? `G4 P${dl}` : '', up = [up0, dw], dn = [dn0, dw], [zx, zy] = zero();
+  const L = ['G21', 'G90', ...up];
+  for (const s of placed()) {
+    L.push(`G0 X${f(s[0][0] - zx)} Y${f(s[0][1] - zy)} F${ft}`, ...dn);
+    let prev = '';
+    for (let i = 1; i < s.length; i++) {
+      const l = `G1 X${f(s[i][0] - zx)} Y${f(s[i][1] - zy)} F${fd}`;
+      if (l !== prev) L.push(l); prev = l;
+    }
+    L.push(...up);
+  }
+  L.push(`G0 X0 Y0 F${ft}`); return L.filter(Boolean);
+}
+$('bsave').onclick = () => {
+  if (!base.length) return alert('Сначала постройте текст или загрузите файл');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([genGcode().join('\n')], { type: 'text/plain' }));
+  a.download = 'plot.gcode'; a.click();
+};
+
+/* ---------- Web Serial API ---------- */
+let port = null, writer = null, reader = null, okRes = null, buf = '', running = false, paused = false, stopFlag = false;
+const log = t => {
+  const l = $('log'); l.textContent += t + '\n';
+  if (l.textContent.length > 20000) l.textContent = l.textContent.slice(-10000);
+  l.scrollTop = l.scrollHeight;
+};
+function setConn(on) {
+  $('cs').textContent = on ? 'подключено' : 'нет связи';
+  $('cs').className = on ? 'good' : 'bad';
+  $('bc').textContent = on ? 'Отключить' : 'Подключить'; ui();
+}
+function ui() {
+  $('brun').disabled = running; $('bpause').disabled = !running; $('bstop').disabled = !running;
+  $('bpause').textContent = paused ? 'Дальше' : 'Пауза';
+}
+async function connect() {
+  if (port) return disconnect();
+  if (!('serial' in navigator)) return alert('Откройте сайт в Google Chrome, Microsoft Edge или Opera на ПК: текущий браузер не поддерживает Web Serial API (USB).');
+  try { port = await navigator.serial.requestPort(); await port.open({ baudRate: +$('baud').value }); }
+  catch (e) { port = null; if (e.name !== 'NotFoundError') log('Ошибка: ' + e.message); return; }
+  writer = port.writable.getWriter(); readLoop(); setConn(true); log('Подключено к порту'); await sleep(2000);
+}
+async function readLoop() {
+  const rd = port.readable.getReader(), dec = new TextDecoder(); reader = rd;
+  try {
+    for (;;) {
+      const { value, done } = await rd.read(); if (done) break;
+      buf += dec.decode(value, { stream: true }); let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const ln = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (!ln) continue;
+        log('← ' + ln);
+        if (/^(ok|error)/i.test(ln) && okRes) { const r = okRes; okRes = null; r(); }
+      }
+    }
+  } catch (e) { log('Связь прервана'); } finally { rd.releaseLock(); }
+}
+async function disconnect() {
+  stopFlag = true;
+  try { await reader?.cancel(); } catch (e) {}
+  await sleep(100);
+  try { writer?.releaseLock(); } catch (e) {}
+  try { await port.close(); } catch (e) {}
+  port = null; setConn(false); log('Отключено');
+}
+async function send(l) {
+  if (!port) throw Error('нет подключения');
+  const p = $('wok').checked ? new Promise(r => { okRes = r; setTimeout(() => { if (okRes === r) { okRes = null; r(); } }, 15000); }) : null;
+  log('→ ' + l); await writer.write(new TextEncoder().encode(l + '\n')); if (p) await p;
+}
+async function run() {
+  if (!port) return alert('Сначала подключите плоттер по USB');
+  if (!base.length) return alert('Сначала постройте текст или загрузите файл');
+  const L = genGcode(); running = true; stopFlag = false; paused = false; ui();
+  try {
+    for (let i = 0; i < L.length; i++) {
+      if (stopFlag) break;
+      while (paused && !stopFlag) await sleep(100);
+      await send(L[i]); $('pr').value = (i + 1) / L.length;
+    }
+    if (stopFlag && port) await send($('pu').value);
+  } catch (e) { log('Ошибка: ' + e.message); }
+  running = false; ui();
+}
+async function safe(fn) { try { await fn(); } catch (e) { log('Ошибка: ' + e.message); } }
+
+$('bc').onclick = connect;
+$('brun').onclick = run;
+$('bpause').onclick = () => { paused = !paused; ui(); };
+$('bstop').onclick = () => { stopFlag = true; paused = false; };
+$('bup').onclick = () => !running && safe(() => send($('pu').value));
+$('bdn').onclick = () => !running && safe(() => send($('pd').value));
+$('bz').onclick = () => !running && safe(() => send(/Z/i.test($('pu').value + $('pd').value) ? 'G92 X0 Y0 Z0' : 'G92 X0 Y0'));
+document.querySelectorAll('[data-j]').forEach(b => b.onclick = () => {
+  if (running) return;
+  const [dx, dy, dz = 0] = b.dataset.j.split(',').map(Number), s = +$('js').value;
+  safe(async () => { await send('G91'); await send(dz ? `G0 Z${dz * 0.5}` : `G0 X${dx * s} Y${dy * s} F${$('ft').value}`); await send('G90'); });
+});
+
+$('pap').onchange = () => {
+  const p = PRESET[$('pap').value];
+  if (p) { $('pw').value = p[0]; $('ph').value = p[1]; $('zt').value = p[1]; }
+  save(); sideUI(); if (mode === 'text' && base.length) buildText().catch(() => {});
+};
+['pw', 'ph'].forEach(i => $(i).oninput = () => { $('pap').value = 'custom'; save(); sideUI(); });
+['sc', 'ox', 'oy'].forEach(i => $(i).oninput = draw);
+$('mg').oninput = save;
+$('rot').onchange = fit; $('bfit').onclick = fit; $('bfw').onclick = fitW; $('bcen').onclick = center;
+$('bsnap').onclick = () => { $('ox').value = Math.round($('ox').value / 5) * 5; $('oy').value = Math.round($('oy').value / 5) * 5; draw(); };
+KEEP.forEach(k => $(k) && $(k).addEventListener('change', save));
+addEventListener('resize', draw);
+$('side').onchange = () => {
+  const r = $('side').value === 'right';
+  $('tl').value = r ? 10 : 20; $('tt').value = 10; $('mr').value = r ? 10 : 5;
+  save(); sideUI(); if (mode === 'text' && base.length) buildText().catch(() => {});
+};
+['zt', 'zs', 'tl', 'tt'].forEach(i => $(i).oninput = () => { save(); sideUI(); });
+
+sideUI();
+log('Готово к работе. Шрифт Ima Shrift подключён.');
+
+/* ---------- Чат поддержки на сайте ---------- */
+const FAQ = {
+  'Как оплатить?': 'Нажмите на любой тариф или перейдите в @PlotterFlowBot в Telegram. Доступна оплата в рублях (СБП / ЮMoney) и в сомах (MBANK / Элкарт). После подтверждения бот выдаст ключ.',
+  'Не подключается по USB': 'Откройте сайт в Google Chrome, Microsoft Edge или Opera на компьютере. Проверьте скорость порта (обычно 115200) и убедитесь, что LaserGRBL или другие программы закрыты.',
+  'Перо не поднимается': 'В блоке «Плоттер (USB)» переключите «Тип подъёма пера». Для китайских плоттеров с прижимом подходит «Ось Z−», для сервопривода — «Сервопривод GRBL (M5 / M3 S1000)».',
+  'Как загрузить шрифт?': 'В панели «Генератор конспекта» нажмите «Свой TTF/OTF» и выберите файл шрифта с компьютера — он сразу добавится в список.'
+};
+let chatHistory = [];
+try { chatHistory = JSON.parse(localStorage.getItem('pf_chat') || '[]'); } catch (e) {}
+if (!chatHistory.length) {
+  chatHistory.push({ role: 'bot', text: 'Привет! Я помощник PlotterFlow. Выбери частый вопрос ниже или напиши свой — я подскажу, а для живой поддержки всегда есть @PlotterFlowBot.' });
+}
+function renderChat() {
+  const box = $('chatMsgs');
+  box.innerHTML = chatHistory.map(m => `<div class="msg ${m.role}">${m.text.replace(/</g, '&lt;')}</div>`).join('');
+  box.scrollTop = box.scrollHeight;
+  try { localStorage.setItem('pf_chat', JSON.stringify(chatHistory.slice(-30))); } catch (e) {}
+}
+function pushChat(role, text) { chatHistory.push({ role, text }); renderChat(); }
+function replyChat(q) {
+  pushChat('user', q);
+  if (FAQ[q]) return setTimeout(() => pushChat('bot', FAQ[q]), 220);
+  const low = q.toLowerCase();
+  let ans = 'Спасибо за вопрос! Для быстрого ответа от администратора напиши напрямую в @PlotterFlowBot в Telegram.';
+  if (low.includes('оплат') || low.includes('цен') || low.includes('рубл') || low.includes('сом')) ans = FAQ['Как оплатить?'];
+  else if (low.includes('usb') || low.includes('подключ') || low.includes('порт')) ans = FAQ['Не подключается по USB'];
+  else if (low.includes('пер') || low.includes('z') || low.includes('подним')) ans = FAQ['Перо не поднимается'];
+  else if (low.includes('шрифт') || low.includes('ttf')) ans = FAQ['Как загрузить шрифт?'];
+  setTimeout(() => pushChat('bot', ans), 280);
+}
+$('chatToggle').onclick = () => { $('chatBox').classList.toggle('hidden'); renderChat(); };
+$('chatClose').onclick = () => $('chatBox').classList.add('hidden');
+document.querySelectorAll('.chat-quick button').forEach(b => b.onclick = () => replyChat(b.dataset.q));
+$('chatForm').onsubmit = e => {
+  e.preventDefault();
+  const v = $('chatInput').value.trim(); if (!v) return;
+  $('chatInput').value = ''; replyChat(v);
+};
+</script>
+</body>
+</html>
