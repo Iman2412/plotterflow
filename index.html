@@ -647,30 +647,82 @@ const PEN_PRESETS = {
 
 let base = [], bw = 0, bh = 0, lastSVG = '', mode = 'text';
 
-/* ---------- Лицензионный ключ (локальное сохранение; реальная проверка подключается к боту/серверу) ---------- */
-const TRIAL_LIMIT = 5;
-const getUsed = () => +(localStorage.getItem('pf_trial_used') || 0);
-const setUsed = n => localStorage.setItem('pf_trial_used', String(n));
-const hasKey = () => Boolean((localStorage.getItem('pf_license_key') || '').trim());
+/* ---------- Лицензионный ключ (проверка через API @PlotterFlowBot) ---------- */
+const API_URL = 'https://kenneth-cosmetic-analytical-cosmetic.trycloudflare.com';
+let activeKeyInfo = null;
 
-function refreshLicenseUI() {
-  const k = (localStorage.getItem('pf_license_key') || '').trim();
-  if (k) {
-    $('licenseKey').value = k;
-    $('licenseStatus').innerHTML = `Ключ сохранён: <span class="good">${k.slice(0, 12)}${k.length > 12 ? '…' : ''}</span> (полный доступ)`;
+function setLicenseStatus(html) {
+  $('licenseStatus').innerHTML = html;
+}
+
+function renderKeyStatus(info) {
+  if (!info || !info.ok) {
+    setLicenseStatus(`Доступ не активирован · введите ключ из <a href="https://t.me/PlotterFlowBot?start=site" target="_blank" style="color:#7dd3fc;text-decoration:underline">@PlotterFlowBot</a>`);
+    return;
+  }
+  const tNames = { trial: 'Триал', basic: 'Базовый', pro: 'PRO' };
+  const tName = tNames[info.tariff] || info.tariff;
+  if (info.generations_left === -1) {
+    const exp = info.expires_at ? ` (до ${info.expires_at.slice(0, 10)})` : '';
+    setLicenseStatus(`Ключ активен: <span class="good">${info.key}</span> · ${tName}${exp} · безлимит`);
   } else {
-    const left = Math.max(0, TRIAL_LIMIT - getUsed());
-    $('licenseStatus').innerHTML = `Режим: Триал · осталось генераций: <span class="${left ? 'warn' : 'bad'}">${left} из ${TRIAL_LIMIT}</span>`;
+    const cls = info.generations_left > 0 ? 'warn' : 'bad';
+    setLicenseStatus(`Ключ активен: <span class="good">${info.key}</span> · ${tName} · осталось генераций: <span class="${cls}">${info.generations_left}</span>`);
   }
 }
-$('btnActivate').onclick = () => {
-  const v = $('licenseKey').value.trim();
+
+async function checkKeyServer(key) {
+  const r = await fetch(`${API_URL}/api/check?key=${encodeURIComponent(key)}`);
+  return r.json();
+}
+
+async function useKeyServer(key) {
+  const r = await fetch(`${API_URL}/api/use?key=${encodeURIComponent(key)}`, { method: 'POST' });
+  return r.json();
+}
+
+async function initLicense() {
+  const k = (localStorage.getItem('pf_license_key') || '').trim().toUpperCase();
+  if (!k) { renderKeyStatus(null); return; }
+  $('licenseKey').value = k;
+  setLicenseStatus('Проверяю ключ...');
+  try {
+    const res = await checkKeyServer(k);
+    if (res.ok) {
+      activeKeyInfo = res;
+      renderKeyStatus(res);
+    } else {
+      activeKeyInfo = null;
+      localStorage.removeItem('pf_license_key');
+      setLicenseStatus(`<span class="bad">${res.error || 'Ключ недействителен'}</span>`);
+    }
+  } catch (e) {
+    setLicenseStatus(`<span class="warn">Сервер проверки недоступен. Убедитесь, что бот запущен.</span>`);
+  }
+}
+
+$('btnActivate').onclick = async () => {
+  const v = $('licenseKey').value.trim().toUpperCase();
   if (!v) return alert('Введите ключ, полученный в @PlotterFlowBot');
-  localStorage.setItem('pf_license_key', v);
-  refreshLicenseUI();
-  alert('Ключ сохранён локально. Реальная серверная проверка подключается через API @PlotterFlowBot.');
+  setLicenseStatus('Проверяю ключ...');
+  try {
+    const res = await checkKeyServer(v);
+    if (res.ok) {
+      localStorage.setItem('pf_license_key', v);
+      activeKeyInfo = res;
+      renderKeyStatus(res);
+    } else {
+      activeKeyInfo = null;
+      localStorage.removeItem('pf_license_key');
+      setLicenseStatus(`<span class="bad">${res.error || 'Ключ не найден'}</span>`);
+      alert(res.error || 'Ключ не найден или истёк');
+    }
+  } catch (e) {
+    setLicenseStatus(`<span class="warn">Нет связи с сервером проверки ключей.</span>`);
+    alert('Нет связи с сервером проверки ключей.');
+  }
 };
-refreshLicenseUI();
+initLicense();
 
 function updateCharCount() {
   const n = $('tx').value.length;
@@ -1146,19 +1198,32 @@ async function buildText() {
   setBaseExact(P.map(st => st.map(([x, y]) => [x, PH - y])));
   $('genSt').textContent = `Готово: строк ${lines.length}, подъёмов пера ${P.length}, длина письма ${dl.toFixed(0)} мм.`;
 }
-$('go').onclick = () => {
-  if (!hasKey() && getUsed() >= TRIAL_LIMIT) {
-    $('genSt').innerHTML = 'Бесплатный лимит (5 генераций) исчерпан. <a href="https://t.me/PlotterFlowBot?start=site" target="_blank" style="color:#7dd3fc;text-decoration:underline">Оформите ключ в @PlotterFlowBot</a>';
+$('go').onclick = async () => {
+  const key = (localStorage.getItem('pf_license_key') || '').trim().toUpperCase();
+  if (!key) {
+    $('genSt').innerHTML = 'Введите ключ для генерации. Бесплатный триал на 5 генераций — в <a href="https://t.me/PlotterFlowBot?start=site" target="_blank" style="color:#7dd3fc;text-decoration:underline">@PlotterFlowBot</a>';
     return;
   }
-  buildText()
-    .then(() => {
-      if (!hasKey()) {
-        setUsed(getUsed() + 1);
-        refreshLicenseUI();
-      }
-    })
-    .catch(e => { $('genSt').textContent = 'Ошибка: ' + e.message; });
+  try {
+    const check = await checkKeyServer(key);
+    if (!check.ok) {
+      activeKeyInfo = null;
+      setLicenseStatus(`<span class="bad">${check.error || 'Ключ недействителен'}</span>`);
+      $('genSt').innerHTML = `${check.error || 'Ключ недействителен'}. <a href="https://t.me/PlotterFlowBot?start=site" target="_blank" style="color:#7dd3fc;text-decoration:underline">Оформите доступ в @PlotterFlowBot</a>`;
+      return;
+    }
+    await buildText();
+    const used = await useKeyServer(key);
+    if (used.ok) {
+      activeKeyInfo = used;
+      renderKeyStatus(used);
+    } else {
+      activeKeyInfo = null;
+      setLicenseStatus(`<span class="bad">${used.error || 'Лимит исчерпан'}</span>`);
+    }
+  } catch (e) {
+    $('genSt').textContent = 'Ошибка: ' + e.message;
+  }
 };
 $('dsvg').onclick = () => {
   if (!lastSVG) return alert('Сначала постройте текст');
