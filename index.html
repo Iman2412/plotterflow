@@ -295,7 +295,7 @@ footer {
     </nav>
     <div class="nav-cta">
       <a href="#app" class="btn">Открыть панель</a>
-      <a href="https://t.me/PlotterFlowBot" target="_blank" rel="noopener" class="btn tg">Telegram-бот</a>
+      <a href="https://t.me/PlotterFlowBot?start=site" target="_blank" rel="noopener" class="btn tg">Telegram-бот</a>
     </div>
   </div>
 </header>
@@ -307,7 +307,7 @@ footer {
     <p>Вставь текст лекции или формулы — получи готовый G-code под тетрадь в клетку без лишних подъёмов пера и запусти станок напрямую с компьютера.</p>
     <div class="hero-actions">
       <a href="#app" class="btn main">🚀 Запустить генератор</a>
-      <a href="https://t.me/PlotterFlowBot" target="_blank" rel="noopener" class="btn tg">🔑 Получить ключ в @PlotterFlowBot</a>
+      <a href="https://t.me/PlotterFlowBot?start=site" target="_blank" rel="noopener" class="btn tg">🔑 Получить ключ в @PlotterFlowBot</a>
     </div>
   </section>
 
@@ -572,7 +572,7 @@ footer {
           <li>5 бесплатных генераций (проверить станок)</li>
           <li>1 базовый рукописный шрифт</li>
         </ul>
-        <a href="https://t.me/PlotterFlowBot" target="_blank" rel="noopener" class="btn" style="width:100%">Получить в Telegram</a>
+        <a href="https://t.me/PlotterFlowBot?start=site" target="_blank" rel="noopener" class="btn" style="width:100%">Получить в Telegram</a>
       </div>
 
       <div class="price-card pop">
@@ -586,7 +586,7 @@ footer {
           <li>Форматы тетрадь А5 и лист А4</li>
           <li>Базовая «живость» почерка</li>
         </ul>
-        <a href="https://t.me/PlotterFlowBot" target="_blank" rel="noopener" class="btn main" style="width:100%">Оплатить в @PlotterFlowBot</a>
+        <a href="https://t.me/PlotterFlowBot?start=site" target="_blank" rel="noopener" class="btn main" style="width:100%">Оплатить в @PlotterFlowBot</a>
       </div>
 
       <div class="price-card">
@@ -599,7 +599,7 @@ footer {
           <li>Полная настройка «живого почерка»</li>
           <li>Отлично для конспектов на заказ</li>
         </ul>
-        <a href="https://t.me/PlotterFlowBot" target="_blank" rel="noopener" class="btn" style="width:100%">Оформить PRO в Telegram</a>
+        <a href="https://t.me/PlotterFlowBot?start=site" target="_blank" rel="noopener" class="btn" style="width:100%">Оформить PRO в Telegram</a>
       </div>
     </div>
     <p class="pay-note">Оплата в рублях (РФ / СБП / ЮMoney) и в сомах (MBANK / Элкарт) через <strong>@PlotterFlowBot</strong>.</p>
@@ -607,7 +607,7 @@ footer {
 </div>
 
 <footer>
-  PlotterFlow © 2026 · Вопросы и ключи доступа: <a href="https://t.me/PlotterFlowBot" target="_blank" rel="noopener" style="color:#7dd3fc">@PlotterFlowBot</a>
+  PlotterFlow © 2026 · Вопросы и ключи доступа: <a href="https://t.me/PlotterFlowBot?start=site" target="_blank" rel="noopener" style="color:#7dd3fc">@PlotterFlowBot</a>
 </footer>
 
 <!-- ВСТРОЕННЫЙ ЧАТ ПОДДЕРЖКИ -->
@@ -629,7 +629,7 @@ footer {
     <button type="submit" class="main" style="padding:7px 11px">➤</button>
   </form>
   <div class="chat-tg">
-    <a href="https://t.me/PlotterFlowBot" target="_blank" rel="noopener" style="color:#7dd3fc;font-size:12.5px;font-weight:600">Открыть живой чат в @PlotterFlowBot →</a>
+    <a href="https://t.me/PlotterFlowBot?start=site" target="_blank" rel="noopener" style="color:#7dd3fc;font-size:12.5px;font-weight:600">Открыть живой чат в @PlotterFlowBot →</a>
   </div>
 </div>
 
@@ -647,81 +647,30 @@ const PEN_PRESETS = {
 
 let base = [], bw = 0, bh = 0, lastSVG = '', mode = 'text';
 
-/* ---------- Лицензионный ключ (проверка через API @PlotterFlowBot) ---------- */
-const API_URL = 'https://kenneth-cosmetic-analytical-cosmetic.trycloudflare.com';
-let activeKeyInfo = null;
+/* ---------- Лицензионный ключ (локальное сохранение; реальная проверка подключается к боту/серверу) ---------- */
+const TRIAL_LIMIT = 5;
+const getUsed = () => +(localStorage.getItem('pf_trial_used') || 0);
+const setUsed = n => localStorage.setItem('pf_trial_used', String(n));
+const hasKey = () => Boolean((localStorage.getItem('pf_license_key') || '').trim());
 
-function setLicenseStatus(html) {
-  $('licenseStatus').innerHTML = html;
-}
-
-function renderKeyStatus(info) {
-  if (!info || !info.ok) {
-    setLicenseStatus(`Доступ не активирован · введите ключ из <a href="https://t.me/PlotterFlowBot" target="_blank" style="color:#7dd3fc;text-decoration:underline">@PlotterFlowBot</a>`);
-    return;
-  }
-  const tNames = { trial: 'Триал', basic: 'Базовый', pro: 'PRO' };
-  const tName = tNames[info.tariff] || info.tariff;
-  if (info.generations_left === -1) {
-    const exp = info.expires_at ? ` (до ${info.expires_at.slice(0, 10)})` : '';
-    setLicenseStatus(`Ключ активен: <span class="good">${info.key}</span> · ${tName}${exp} · безлимит`);
+function refreshLicenseUI() {
+  const k = (localStorage.getItem('pf_license_key') || '').trim();
+  if (k) {
+    $('licenseKey').value = k;
+    $('licenseStatus').innerHTML = `Ключ сохранён: <span class="good">${k.slice(0, 12)}${k.length > 12 ? '…' : ''}</span> (полный доступ)`;
   } else {
-    const cls = info.generations_left > 0 ? 'warn' : 'bad';
-    setLicenseStatus(`Ключ активен: <span class="good">${info.key}</span> · ${tName} · осталось генераций: <span class="${cls}">${info.generations_left}</span>`);
+    const left = Math.max(0, TRIAL_LIMIT - getUsed());
+    $('licenseStatus').innerHTML = `Режим: Триал · осталось генераций: <span class="${left ? 'warn' : 'bad'}">${left} из ${TRIAL_LIMIT}</span>`;
   }
 }
-
-async function checkKeyServer(key) {
-  const r = await fetch(`${API_URL}/api/check?key=${encodeURIComponent(key)}`);
-  return r.json();
-}
-
-async function useKeyServer(key) {
-  const r = await fetch(`${API_URL}/api/use?key=${encodeURIComponent(key)}`, { method: 'POST' });
-  return r.json();
-}
-
-async function initLicense() {
-  const k = (localStorage.getItem('pf_license_key') || '').trim().toUpperCase();
-  if (!k) { renderKeyStatus(null); return; }
-  $('licenseKey').value = k;
-  setLicenseStatus('Проверяю ключ...');
-  try {
-    const res = await checkKeyServer(k);
-    if (res.ok) {
-      activeKeyInfo = res;
-      renderKeyStatus(res);
-    } else {
-      activeKeyInfo = null;
-      setLicenseStatus(`<span class="bad">${res.error || 'Ключ недействителен'}</span>`);
-    }
-  } catch (e) {
-    setLicenseStatus(`<span class="warn">Сервер проверки недоступен. Убедитесь, что бот запущен.</span>`);
-  }
-}
-
-$('btnActivate').onclick = async () => {
-  const v = $('licenseKey').value.trim().toUpperCase();
+$('btnActivate').onclick = () => {
+  const v = $('licenseKey').value.trim();
   if (!v) return alert('Введите ключ, полученный в @PlotterFlowBot');
-  setLicenseStatus('Проверяю ключ...');
-  try {
-    const res = await checkKeyServer(v);
-    if (res.ok) {
-      localStorage.setItem('pf_license_key', v);
-      activeKeyInfo = res;
-      renderKeyStatus(res);
-    } else {
-      activeKeyInfo = null;
-      localStorage.removeItem('pf_license_key');
-      setLicenseStatus(`<span class="bad">${res.error || 'Ключ не найден'}</span>`);
-      alert(res.error || 'Ключ не найден или истёк');
-    }
-  } catch (e) {
-    setLicenseStatus(`<span class="warn">Нет связи с сервером проверки ключей.</span>`);
-    alert('Нет связи с сервером проверки ключей.');
-  }
+  localStorage.setItem('pf_license_key', v);
+  refreshLicenseUI();
+  alert('Ключ сохранён локально. Реальная серверная проверка подключается через API @PlotterFlowBot.');
 };
-initLicense();
+refreshLicenseUI();
 
 function updateCharCount() {
   const n = $('tx').value.length;
@@ -1197,32 +1146,19 @@ async function buildText() {
   setBaseExact(P.map(st => st.map(([x, y]) => [x, PH - y])));
   $('genSt').textContent = `Готово: строк ${lines.length}, подъёмов пера ${P.length}, длина письма ${dl.toFixed(0)} мм.`;
 }
-$('go').onclick = async () => {
-  const key = (localStorage.getItem('pf_license_key') || '').trim().toUpperCase();
-  if (!key) {
-    $('genSt').innerHTML = 'Введите ключ для генерации. Бесплатный триал на 5 генераций — в <a href="https://t.me/PlotterFlowBot" target="_blank" style="color:#7dd3fc;text-decoration:underline">@PlotterFlowBot</a>';
+$('go').onclick = () => {
+  if (!hasKey() && getUsed() >= TRIAL_LIMIT) {
+    $('genSt').innerHTML = 'Бесплатный лимит (5 генераций) исчерпан. <a href="https://t.me/PlotterFlowBot?start=site" target="_blank" style="color:#7dd3fc;text-decoration:underline">Оформите ключ в @PlotterFlowBot</a>';
     return;
   }
-  try {
-    const check = await checkKeyServer(key);
-    if (!check.ok) {
-      activeKeyInfo = null;
-      setLicenseStatus(`<span class="bad">${check.error || 'Ключ недействителен'}</span>`);
-      $('genSt').innerHTML = `${check.error || 'Ключ недействителен'}. <a href="https://t.me/PlotterFlowBot" target="_blank" style="color:#7dd3fc;text-decoration:underline">Оформите доступ в @PlotterFlowBot</a>`;
-      return;
-    }
-    await buildText();
-    const used = await useKeyServer(key);
-    if (used.ok) {
-      activeKeyInfo = used;
-      renderKeyStatus(used);
-    } else {
-      activeKeyInfo = null;
-      setLicenseStatus(`<span class="bad">${used.error || 'Лимит исчерпан'}</span>`);
-    }
-  } catch (e) {
-    $('genSt').textContent = 'Ошибка: ' + e.message;
-  }
+  buildText()
+    .then(() => {
+      if (!hasKey()) {
+        setUsed(getUsed() + 1);
+        refreshLicenseUI();
+      }
+    })
+    .catch(e => { $('genSt').textContent = 'Ошибка: ' + e.message; });
 };
 $('dsvg').onclick = () => {
   if (!lastSVG) return alert('Сначала постройте текст');
