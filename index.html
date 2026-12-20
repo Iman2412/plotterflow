@@ -274,6 +274,28 @@ footer {
   padding: 8px 10px; border-top: 1px solid var(--bd); background: var(--bg-soft); text-align: center;
 }
 
+
+/* ---------- Toast Уведомления ---------- */
+#toastContainer {
+  position: fixed; top: 70px; right: 20px; z-index: 100;
+  display: flex; flex-direction: column; gap: 8px; max-width: 360px; pointer-events: none;
+}
+.toast {
+  background: var(--card-2); color: var(--tx); border: 1px solid var(--bd);
+  border-left: 4px solid var(--ac); border-radius: 10px;
+  padding: 12px 15px; font-size: 13.5px; line-height: 1.4;
+  box-shadow: 0 10px 28px rgba(0,0,0,0.45); pointer-events: auto;
+  animation: toastIn .22s ease; transition: opacity .25s ease, transform .25s ease;
+}
+.toast.ok { border-left-color: var(--ok); }
+.toast.bad { border-left-color: var(--bad); }
+.toast.warn { border-left-color: var(--warn); }
+.toast.hide { opacity: 0; transform: translateX(20px); }
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
 @media (max-width: 980px) {
   .workspace { flex-direction: column; }
   aside { width: 100%; }
@@ -284,6 +306,7 @@ footer {
 </style>
 </head>
 <body>
+<div id="toastContainer"></div>
 
 <header>
   <div class="nav">
@@ -636,6 +659,21 @@ footer {
 <script>
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- Всплывающие уведомления ---------- */
+function showToast(msg, type = 'info', ms = 4200) {
+  const box = $('toastContainer');
+  if (!box) return;
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => {
+    el.classList.add('hide');
+    setTimeout(() => el.remove(), 260);
+  }, ms);
+}
+
 const PRESET = { notebook: [130, 200], a4: [210, 297] };
 const PEN_PRESETS = {
   z_neg: { pu: 'G0 Z-3.5', pd: 'G0 Z0', pdl: '0.1', hint: 'Режим по умолчанию для плоттеров с прижимом по Z− (подъём в минус).' },
@@ -703,7 +741,11 @@ async function initLicense() {
 
 $('btnActivate').onclick = async () => {
   const v = $('licenseKey').value.trim().toUpperCase();
-  if (!v) return alert('Введите ключ, полученный в @PlotterFlowBot');
+  if (!v) {
+    showToast('Введите ключ доступа из @PlotterFlowBot', 'warn');
+    setLicenseStatus('<span class="warn">Введите ключ доступа из @PlotterFlowBot</span>');
+    return;
+  }
   setLicenseStatus('Проверяю ключ...');
   try {
     const res = await checkKeyServer(v);
@@ -711,15 +753,18 @@ $('btnActivate').onclick = async () => {
       localStorage.setItem('pf_license_key', v);
       activeKeyInfo = res;
       renderKeyStatus(res);
+      showToast('Ключ успешно активирован!', 'ok');
     } else {
       activeKeyInfo = null;
       localStorage.removeItem('pf_license_key');
-      setLicenseStatus(`<span class="bad">${res.error || 'Ключ не найден'}</span>`);
-      alert(res.error || 'Ключ не найден или истёк');
+      const errMsg = res.error || 'Неправильный ключ или срок действия истёк';
+      setLicenseStatus(`<span class="bad">${errMsg}</span>`);
+      showToast(errMsg, 'bad', 5000);
     }
   } catch (e) {
-    setLicenseStatus(`<span class="warn">Нет связи с сервером проверки ключей.</span>`);
-    alert('Нет связи с сервером проверки ключей.');
+    const msg = 'Нет связи с сервером проверки ключей (92.6.208.18:8080).';
+    setLicenseStatus(`<span class="warn">${msg}</span>`);
+    showToast(msg, 'bad', 5500);
   }
 };
 initLicense();
@@ -1200,17 +1245,39 @@ async function buildText() {
   $('genSt').textContent = `Готово: строк ${lines.length}, подъёмов пера ${P.length}, длина письма ${dl.toFixed(0)} мм.`;
 }
 $('go').onclick = async () => {
+  const txtVal = $('tx').value.trim();
+  if (!txtVal) {
+    showToast('Сначала введите текст или формулу для генерации.', 'warn');
+    $('genSt').innerHTML = '<span class="warn">Введите текст или формулу выше.</span>';
+    return;
+  }
+  const fam = $('ff').value;
+  if (!fam) {
+    showToast('Шрифт не выбран! Выберите шрифт в списке или загрузите свой TTF/OTF.', 'warn');
+    $('genSt').innerHTML = '<span class="warn">Шрифт не выбран.</span>';
+    return;
+  }
   const key = (localStorage.getItem('pf_license_key') || '').trim().toUpperCase();
   if (!key) {
-    $('genSt').innerHTML = 'Введите ключ для генерации. Бесплатный триал на 5 генераций — в <a href="https://t.me/PlotterFlowBot?start=site" target="_blank" style="color:#7dd3fc;text-decoration:underline">@PlotterFlowBot</a>';
+    showToast('Нет ключа доступа! Введите ключ из @PlotterFlowBot сверху.', 'warn', 5000);
+    $('genSt').innerHTML = '<span class="warn">Введите ключ для генерации. Бесплатный триал на 5 генераций — в <a href="https://t.me/PlotterFlowBot?start=site" target="_blank" style="color:#7dd3fc;text-decoration:underline">@PlotterFlowBot</a></span>';
     return;
   }
   try {
     const check = await checkKeyServer(key);
     if (!check.ok) {
       activeKeyInfo = null;
-      setLicenseStatus(`<span class="bad">${check.error || 'Ключ недействителен'}</span>`);
-      $('genSt').innerHTML = `${check.error || 'Ключ недействителен'}. <a href="https://t.me/PlotterFlowBot?start=site" target="_blank" style="color:#7dd3fc;text-decoration:underline">Оформите доступ в @PlotterFlowBot</a>`;
+      const errMsg = check.error || 'Ключ недействителен или срок действия истёк';
+      setLicenseStatus(`<span class="bad">${errMsg}</span>`);
+      $('genSt').innerHTML = `<span class="bad">${errMsg}.</span> <a href="https://t.me/PlotterFlowBot?start=site" target="_blank" style="color:#7dd3fc;text-decoration:underline">Оформите доступ в @PlotterFlowBot</a>`;
+      showToast(errMsg, 'bad', 5000);
+      return;
+    }
+    if (check.generations_left === 0) {
+      const limMsg = 'Генерации закончились! Продлите подписку в @PlotterFlowBot.';
+      setLicenseStatus(`<span class="bad">${limMsg}</span>`);
+      $('genSt').innerHTML = `<span class="bad">${limMsg}</span> <a href="https://t.me/PlotterFlowBot?start=site" target="_blank" style="color:#7dd3fc;text-decoration:underline">Получить новый ключ</a>`;
+      showToast(limMsg, 'bad', 5500);
       return;
     }
     await buildText();
@@ -1218,16 +1285,24 @@ $('go').onclick = async () => {
     if (used.ok) {
       activeKeyInfo = used;
       renderKeyStatus(used);
+      if (used.generations_left === 0) {
+        showToast('Конспект готов! Это была последняя генерация по вашему ключу.', 'warn', 5500);
+      } else {
+        showToast('Конспект построен на листе!', 'ok', 3000);
+      }
     } else {
       activeKeyInfo = null;
-      setLicenseStatus(`<span class="bad">${used.error || 'Лимит исчерпан'}</span>`);
+      const errUsed = used.error || 'Лимит генераций исчерпан';
+      setLicenseStatus(`<span class="bad">${errUsed}</span>`);
+      showToast(errUsed, 'bad', 5000);
     }
   } catch (e) {
-    $('genSt').textContent = 'Ошибка: ' + e.message;
+    $('genSt').innerHTML = '<span class="bad">Ошибка: ' + e.message + '</span>';
+    showToast('Ошибка генерации: ' + e.message, 'bad', 5000);
   }
 };
 $('dsvg').onclick = () => {
-  if (!lastSVG) return alert('Сначала постройте текст');
+  if (!lastSVG) { showToast('Сначала постройте текст на листе, чтобы скачать SVG.', 'warn'); return; }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([lastSVG], { type: 'image/svg+xml' }));
   a.download = 'konspekt.svg'; a.click();
@@ -1285,7 +1360,8 @@ function parseG(txt) {
   let x = 0, y = 0, z = 0, abs = true, u = 1, g = 1, down = false, cur = null;
   const out = [];
   const flush = () => { if (cur && cur.length > 1) out.push(cur); cur = null; };
-  for (const raw of clean.split(/?
+  for (const raw of clean.split(/
+?
 /)) {
     const line = raw.toUpperCase(), w = {}, codes = [];
     line.replace(/([A-Z])\s*(-?\d*\.?\d+)/g, (_, l, v) => { (l === 'G' || l === 'M') ? codes.push(l + (+v)) : w[l] = parseFloat(v); });
@@ -1421,7 +1497,7 @@ function genGcode() {
   L.push(`G0 X0 Y0 F${ft}`); return L.filter(Boolean);
 }
 $('bsave').onclick = () => {
-  if (!base.length) return alert('Сначала постройте текст или загрузите файл');
+  if (!base.length) { showToast('Нечего печатать: сначала постройте текст или загрузите SVG/G-code.', 'warn', 4500); return; }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([genGcode().join('
 ')], { type: 'text/plain' }));
@@ -1482,8 +1558,8 @@ async function send(l) {
 ')); if (p) await p;
 }
 async function run() {
-  if (!port) return alert('Сначала подключите плоттер по USB');
-  if (!base.length) return alert('Сначала постройте текст или загрузите файл');
+  if (!port) { showToast('Плоттер не подключён! Нажмите «Подключить» и выберите USB-порт.', 'warn', 5000); log('⚠ Плоттер не подключён по USB'); return; }
+  if (!base.length) { showToast('Нечего печатать: сначала постройте текст или загрузите SVG/G-code.', 'warn', 4500); return; }
   const L = genGcode(); running = true; stopFlag = false; paused = false; ui();
   try {
     for (let i = 0; i < L.length; i++) {
@@ -1501,9 +1577,9 @@ $('bc').onclick = connect;
 $('brun').onclick = run;
 $('bpause').onclick = () => { paused = !paused; ui(); };
 $('bstop').onclick = () => { stopFlag = true; paused = false; };
-$('bup').onclick = () => !running && safe(() => send($('pu').value));
-$('bdn').onclick = () => !running && safe(() => send($('pd').value));
-$('bz').onclick = () => !running && safe(() => send(/Z/i.test($('pu').value + $('pd').value) ? 'G92 X0 Y0 Z0' : 'G92 X0 Y0'));
+$('bup').onclick = () => !running && safe(() => { if (!port) { showToast('Плоттер не подключён по USB!', 'warn'); return; } return send($('pu').value); });
+$('bdn').onclick = () => !running && safe(() => { if (!port) { showToast('Плоттер не подключён по USB!', 'warn'); return; } return send($('pd').value); });
+$('bz').onclick = () => !running && safe(() => { if (!port) { showToast('Плоттер не подключён по USB!', 'warn'); return; } return send(/Z/i.test($('pu').value + $('pd').value) ? 'G92 X0 Y0 Z0' : 'G92 X0 Y0'); });
 document.querySelectorAll('[data-j]').forEach(b => b.onclick = () => {
   if (running) return;
   const [dx, dy, dz = 0] = b.dataset.j.split(',').map(Number), s = +$('js').value;
