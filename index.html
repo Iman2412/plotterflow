@@ -1171,8 +1171,7 @@ async function buildText() {
     return { segs, w: segs.reduce((p, g) => p + g.w, 0), tall: segs.some(g => g.n !== undefined) };
   };
   const lines = [];
-  for (let par of txt.split('
-')) {
+  for (let par of txt.split('\n')) {
     if (math) {
       par = par.replace(/!=/g, '≠').replace(/<=/g, '≤').replace(/>=/g, '≥').replace(/->/g, '→').replace(/^\s*[*•]\s+/, '– ');
       fr = [];
@@ -1360,9 +1359,7 @@ function parseG(txt) {
   let x = 0, y = 0, z = 0, abs = true, u = 1, g = 1, down = false, cur = null;
   const out = [];
   const flush = () => { if (cur && cur.length > 1) out.push(cur); cur = null; };
-  for (const raw of clean.split(/
-?
-/)) {
+  for (const raw of clean.split(/\r?\n/)) {
     const line = raw.toUpperCase(), w = {}, codes = [];
     line.replace(/([A-Z])\s*(-?\d*\.?\d+)/g, (_, l, v) => { (l === 'G' || l === 'M') ? codes.push(l + (+v)) : w[l] = parseFloat(v); });
     for (const c of codes) {
@@ -1499,16 +1496,14 @@ function genGcode() {
 $('bsave').onclick = () => {
   if (!base.length) { showToast('Нечего печатать: сначала постройте текст или загрузите SVG/G-code.', 'warn', 4500); return; }
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([genGcode().join('
-')], { type: 'text/plain' }));
+  a.href = URL.createObjectURL(new Blob([genGcode().join('\n')], { type: 'text/plain' }));
   a.download = 'plot.gcode'; a.click();
 };
 
 /* ---------- Web Serial API ---------- */
 let port = null, writer = null, reader = null, okRes = null, buf = '', running = false, paused = false, stopFlag = false;
 const log = t => {
-  const l = $('log'); l.textContent += t + '
-';
+  const l = $('log'); l.textContent += t + '\n';
   if (l.textContent.length > 20000) l.textContent = l.textContent.slice(-10000);
   l.scrollTop = l.scrollHeight;
 };
@@ -1534,8 +1529,7 @@ async function readLoop() {
     for (;;) {
       const { value, done } = await rd.read(); if (done) break;
       buf += dec.decode(value, { stream: true }); let i;
-      while ((i = buf.indexOf('
-')) >= 0) {
+      while ((i = buf.indexOf('\n')) >= 0) {
         const ln = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (!ln) continue;
         log('← ' + ln);
         if (/^(ok|error)/i.test(ln) && okRes) { const r = okRes; okRes = null; r(); }
@@ -1554,8 +1548,7 @@ async function disconnect() {
 async function send(l) {
   if (!port) throw Error('нет подключения');
   const p = $('wok').checked ? new Promise(r => { okRes = r; setTimeout(() => { if (okRes === r) { okRes = null; r(); } }, 15000); }) : null;
-  log('→ ' + l); await writer.write(new TextEncoder().encode(l + '
-')); if (p) await p;
+  log('→ ' + l); await writer.write(new TextEncoder().encode(l + '\n')); if (p) await p;
 }
 async function run() {
   if (!port) { showToast('Плоттер не подключён! Нажмите «Подключить» и выберите USB-порт.', 'warn', 5000); log('⚠ Плоттер не подключён по USB'); return; }
