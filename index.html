@@ -648,7 +648,7 @@ const PEN_PRESETS = {
 let base = [], bw = 0, bh = 0, lastSVG = '', mode = 'text';
 
 /* ---------- Лицензионный ключ (проверка через API @PlotterFlowBot) ---------- */
-const API_URL = 'https://kenneth-cosmetic-analytical-cosmetic.trycloudflare.com';
+const API_URL = 'http://92.6.208.18:8080';
 let activeKeyInfo = null;
 
 function setLicenseStatus(html) {
@@ -1115,7 +1115,7 @@ async function buildText() {
   const mkWord = str => {
     const segs = []; let last = 0;
     if (math) {
-      for (const m of str.matchAll(/\uE000(\d+)\uE001/g)) {
+      for (const m of str.matchAll(/(\d+)/g)) {
         if (m.index > last) segs.push({ s: str.slice(last, m.index) });
         const [nu, de] = fr[+m[1]]; const wn = rw(nu, sf), wd = rw(de, sf);
         segs.push({ n: nu, d: de, wn, wd, w: Math.max(wn, wd) + 2 * pad }); last = m.index + m[0].length;
@@ -1126,11 +1126,12 @@ async function buildText() {
     return { segs, w: segs.reduce((p, g) => p + g.w, 0), tall: segs.some(g => g.n !== undefined) };
   };
   const lines = [];
-  for (let par of txt.split('\n')) {
+  for (let par of txt.split('
+')) {
     if (math) {
       par = par.replace(/!=/g, '≠').replace(/<=/g, '≤').replace(/>=/g, '≥').replace(/->/g, '→').replace(/^\s*[*•]\s+/, '– ');
       fr = [];
-      par = par.replace(FR, (m, a, b, c, d) => { fr.push([unp(a !== undefined ? a : c), unp(b !== undefined ? b : d)]); return '\uE000' + (fr.length - 1) + '\uE001'; });
+      par = par.replace(FR, (m, a, b, c, d) => { fr.push([unp(a !== undefined ? a : c), unp(b !== undefined ? b : d)]); return '' + (fr.length - 1) + ''; });
     }
     const ws = par.split(' ').filter(Boolean).map(mkWord);
     let cur = [], cw = 0;
@@ -1280,11 +1281,12 @@ function parseG(txt) {
   const zmin = Math.min(...zs), zmax = Math.max(...zs), zmode = zs.length > 0 && zmin !== zmax, zth = (zmin + zmax) / 2;
   const zv = t => { const m = /Z\s*(-?\d*\.?\d+)/i.exec(t || ''); return m ? +m[1] : NaN; };
   const zU = zv($('pu') && $('pu').value), zD = zv($('pd') && $('pd').value), zset = isFinite(zU) && isFinite(zD) && zU !== zD;
-  const mmode = !zmode && /^\s*M0?[345]\b/im.test(clean);
+  const mmode = !zmode && /^\s*M0?[345]/im.test(clean);
   let x = 0, y = 0, z = 0, abs = true, u = 1, g = 1, down = false, cur = null;
   const out = [];
   const flush = () => { if (cur && cur.length > 1) out.push(cur); cur = null; };
-  for (const raw of clean.split(/\r?\n/)) {
+  for (const raw of clean.split(/?
+/)) {
     const line = raw.toUpperCase(), w = {}, codes = [];
     line.replace(/([A-Z])\s*(-?\d*\.?\d+)/g, (_, l, v) => { (l === 'G' || l === 'M') ? codes.push(l + (+v)) : w[l] = parseFloat(v); });
     for (const c of codes) {
@@ -1421,14 +1423,16 @@ function genGcode() {
 $('bsave').onclick = () => {
   if (!base.length) return alert('Сначала постройте текст или загрузите файл');
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([genGcode().join('\n')], { type: 'text/plain' }));
+  a.href = URL.createObjectURL(new Blob([genGcode().join('
+')], { type: 'text/plain' }));
   a.download = 'plot.gcode'; a.click();
 };
 
 /* ---------- Web Serial API ---------- */
 let port = null, writer = null, reader = null, okRes = null, buf = '', running = false, paused = false, stopFlag = false;
 const log = t => {
-  const l = $('log'); l.textContent += t + '\n';
+  const l = $('log'); l.textContent += t + '
+';
   if (l.textContent.length > 20000) l.textContent = l.textContent.slice(-10000);
   l.scrollTop = l.scrollHeight;
 };
@@ -1454,7 +1458,8 @@ async function readLoop() {
     for (;;) {
       const { value, done } = await rd.read(); if (done) break;
       buf += dec.decode(value, { stream: true }); let i;
-      while ((i = buf.indexOf('\n')) >= 0) {
+      while ((i = buf.indexOf('
+')) >= 0) {
         const ln = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (!ln) continue;
         log('← ' + ln);
         if (/^(ok|error)/i.test(ln) && okRes) { const r = okRes; okRes = null; r(); }
@@ -1473,7 +1478,8 @@ async function disconnect() {
 async function send(l) {
   if (!port) throw Error('нет подключения');
   const p = $('wok').checked ? new Promise(r => { okRes = r; setTimeout(() => { if (okRes === r) { okRes = null; r(); } }, 15000); }) : null;
-  log('→ ' + l); await writer.write(new TextEncoder().encode(l + '\n')); if (p) await p;
+  log('→ ' + l); await writer.write(new TextEncoder().encode(l + '
+')); if (p) await p;
 }
 async function run() {
   if (!port) return alert('Сначала подключите плоттер по USB');
