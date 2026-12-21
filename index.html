@@ -60,7 +60,7 @@ header {
 }
 .nav-links { display: flex; gap: 20px; color: var(--mu); font-size: 14px; font-weight: 500; }
 .nav-links a:hover { color: var(--tx); }
-.nav-cta { display: flex; gap: 10px; align-items: center; }
+.nav-cta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 
 /* ---------- Buttons ---------- */
 button, .btn {
@@ -181,6 +181,23 @@ input[type=checkbox], input[type=range] { width: auto; padding: 0; accent-color:
   background: var(--bg-soft); border: 1px solid var(--bd); border-radius: 10px;
   padding: 10px; margin-top: 10px;
 }
+.speed-box {
+  background: var(--bg-soft); border: 1px solid var(--bd); border-radius: 10px;
+  padding: 10px 12px; margin-top: 10px;
+}
+.speed-head {
+  display: flex; justify-content: space-between; align-items: center; font-size: 13px; margin-bottom: 6px;
+}
+.speed-tag {
+  font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+  background: rgba(99,102,241,0.16); color: #c7d2fe;
+}
+.speed-tag.slow { background: rgba(52,211,153,0.16); color: var(--ok); }
+.speed-tag.fast { background: rgba(251,191,36,0.16); color: var(--warn); }
+.speed-slider { width: 100% !important; cursor: pointer; }
+.speed-meta {
+  display: flex; justify-content: space-between; font-size: 12px; color: var(--mu); margin-top: 4px;
+}
 canvas {
   background: #fff; border: 1px solid var(--bd);
   box-shadow: 0 8px 28px rgba(0,0,0,0.35); border-radius: 6px; max-width: 100%;
@@ -272,6 +289,7 @@ footer {
 .chat-form input { flex: 1; padding: 7px 10px; font-size: 13px; }
 .chat-tg {
   padding: 8px 10px; border-top: 1px solid var(--bd); background: var(--bg-soft); text-align: center;
+  display: flex; flex-direction: column; gap: 5px;
 }
 
 
@@ -318,6 +336,7 @@ footer {
     </nav>
     <div class="nav-cta">
       <a href="#app" class="btn">Открыть панель</a>
+      <a href="https://t.me/PlotterFlow" target="_blank" rel="noopener" class="btn">Поддержка</a>
       <a href="https://t.me/PlotterFlowBot?start=site" target="_blank" rel="noopener" class="btn tg">Telegram-бот</a>
     </div>
   </div>
@@ -534,8 +553,21 @@ footer {
             <div id="penHint" style="font-size:12px;color:var(--mu);margin-top:6px"></div>
           </div>
 
+          <div class="speed-box">
+            <div class="speed-head">
+              <span>Скорость печати: <b id="spdVal">2000</b> мм/мин</span>
+              <span id="spdTag" class="speed-tag">Стандарт</span>
+            </div>
+            <input type="range" id="spdRange" class="speed-slider" min="800" max="3200" step="100" value="2000">
+            <div class="speed-meta">
+              <span>Аккуратно (800)</span>
+              <span>Холостой ход: <b id="spdTravel">5000</b></span>
+              <span>Быстро (3200)</span>
+            </div>
+          </div>
+
           <details>
-            <summary>Скорости и пауза пера</summary>
+            <summary>Скорости и пауза пера (вручную)</summary>
             <div class="row">
               <label>Письмо</label><input type="number" id="fd" value="2000">
               <label>Переезд</label><input type="number" id="ft" value="5000"><label>мм/мин</label>
@@ -630,7 +662,8 @@ footer {
 </div>
 
 <footer>
-  PlotterFlow © 2026 · Вопросы и ключи доступа: <a href="https://t.me/PlotterFlowBot?start=site" target="_blank" rel="noopener" style="color:#7dd3fc">@PlotterFlowBot</a>
+  PlotterFlow © 2026 · Ключи доступа: <a href="https://t.me/PlotterFlowBot?start=site" target="_blank" rel="noopener" style="color:#7dd3fc">@PlotterFlowBot</a>
+  · Поддержка и предложения: <a href="https://t.me/PlotterFlow" target="_blank" rel="noopener" style="color:#7dd3fc">@PlotterFlow</a>
 </footer>
 
 <!-- ВСТРОЕННЫЙ ЧАТ ПОДДЕРЖКИ -->
@@ -652,7 +685,8 @@ footer {
     <button type="submit" class="main" style="padding:7px 11px">➤</button>
   </form>
   <div class="chat-tg">
-    <a href="https://t.me/PlotterFlowBot?start=site" target="_blank" rel="noopener" style="color:#7dd3fc;font-size:12.5px;font-weight:600">Открыть живой чат в @PlotterFlowBot →</a>
+    <a href="https://t.me/PlotterFlow" target="_blank" rel="noopener" class="btn tg" style="width:100%;padding:6px 10px;font-size:12.5px">💬 Поддержка и предложения (@PlotterFlow)</a>
+    <a href="https://t.me/PlotterFlowBot?start=site" target="_blank" rel="noopener" style="color:#94a3b8;font-size:11.5px;font-weight:500">Ключи и оплата в @PlotterFlowBot →</a>
   </div>
 </div>
 
@@ -686,7 +720,7 @@ const PEN_PRESETS = {
 let base = [], bw = 0, bh = 0, lastSVG = '', mode = 'text';
 
 /* ---------- Лицензионный ключ (проверка через API @PlotterFlowBot) ---------- */
-const API_URL = 'https://brakes-growth-fig-restaurant.trycloudflare.com';
+const API_URL = 'http://92.6.208.18:8080';
 let activeKeyInfo = null;
 
 function setLicenseStatus(html) {
@@ -839,6 +873,45 @@ $('penMode').onchange = () => applyPenMode(true);
 });
 applyPenMode(false);
 $('jv').textContent = $('jt').value;
+
+/* ---------- Оптимизированный ползунок скорости ---------- */
+function syncSpeedUI(fromSlider) {
+  const range = $('spdRange');
+  const fdEl = $('fd');
+  const ftEl = $('ft');
+  if (!range || !fdEl || !ftEl) return;
+
+  let drawF = Math.round(Number(fromSlider ? range.value : fdEl.value) || 2000);
+  drawF = Math.max(400, Math.min(5000, drawF));
+
+  if (fromSlider) {
+    fdEl.value = drawF;
+    const travelF = Math.min(6500, Math.max(3000, Math.round((drawF * 2.5) / 100) * 100));
+    ftEl.value = travelF;
+    save();
+  } else {
+    range.value = Math.min(3200, Math.max(800, drawF));
+  }
+
+  $('spdVal').textContent = drawF;
+  $('spdTravel').textContent = ftEl.value;
+
+  const tag = $('spdTag');
+  if (drawF <= 1400) {
+    tag.textContent = 'Аккуратно';
+    tag.className = 'speed-tag slow';
+  } else if (drawF <= 2400) {
+    tag.textContent = 'Стандарт';
+    tag.className = 'speed-tag';
+  } else {
+    tag.textContent = 'Быстро';
+    tag.className = 'speed-tag fast';
+  }
+}
+$('spdRange').addEventListener('input', () => syncSpeedUI(true));
+$('fd').addEventListener('input', () => { syncSpeedUI(false); save(); });
+$('ft').addEventListener('input', () => { $('spdTravel').textContent = $('ft').value; save(); });
+syncSpeedUI(false);
 
 /* ---------- Шрифты ---------- */
 const fonts = ["Ima Shrift", "Segoe Script", "Segoe Print", "Ink Free", "Lucida Handwriting"];
@@ -1160,7 +1233,7 @@ async function buildText() {
   const mkWord = str => {
     const segs = []; let last = 0;
     if (math) {
-      for (const m of str.matchAll(/(\d+)/g)) {
+      for (const m of str.matchAll(/(\d+)/g)) {
         if (m.index > last) segs.push({ s: str.slice(last, m.index) });
         const [nu, de] = fr[+m[1]]; const wn = rw(nu, sf), wd = rw(de, sf);
         segs.push({ n: nu, d: de, wn, wd, w: Math.max(wn, wd) + 2 * pad }); last = m.index + m[0].length;
@@ -1175,7 +1248,7 @@ async function buildText() {
     if (math) {
       par = par.replace(/!=/g, '≠').replace(/<=/g, '≤').replace(/>=/g, '≥').replace(/->/g, '→').replace(/^\s*[*•]\s+/, '– ');
       fr = [];
-      par = par.replace(FR, (m, a, b, c, d) => { fr.push([unp(a !== undefined ? a : c), unp(b !== undefined ? b : d)]); return '' + (fr.length - 1) + ''; });
+      par = par.replace(FR, (m, a, b, c, d) => { fr.push([unp(a !== undefined ? a : c), unp(b !== undefined ? b : d)]); return '\uE000' + (fr.length - 1) + '\uE001'; });
     }
     const ws = par.split(' ').filter(Boolean).map(mkWord);
     let cur = [], cw = 0;
@@ -1355,7 +1428,7 @@ function parseG(txt) {
   const zmin = Math.min(...zs), zmax = Math.max(...zs), zmode = zs.length > 0 && zmin !== zmax, zth = (zmin + zmax) / 2;
   const zv = t => { const m = /Z\s*(-?\d*\.?\d+)/i.exec(t || ''); return m ? +m[1] : NaN; };
   const zU = zv($('pu') && $('pu').value), zD = zv($('pd') && $('pd').value), zset = isFinite(zU) && isFinite(zD) && zU !== zD;
-  const mmode = !zmode && /^\s*M0?[345]/im.test(clean);
+  const mmode = !zmode && /^\s*M0?[345] /im.test(clean);
   let x = 0, y = 0, z = 0, abs = true, u = 1, g = 1, down = false, cur = null;
   const out = [];
   const flush = () => { if (cur && cur.length > 1) out.push(cur); cur = null; };
@@ -1611,7 +1684,7 @@ const FAQ = {
 let chatHistory = [];
 try { chatHistory = JSON.parse(localStorage.getItem('pf_chat') || '[]'); } catch (e) {}
 if (!chatHistory.length) {
-  chatHistory.push({ role: 'bot', text: 'Привет! Я помощник PlotterFlow. Выбери частый вопрос ниже или напиши свой — я подскажу, а для живой поддержки всегда есть @PlotterFlowBot.' });
+  chatHistory.push({ role: 'bot', text: 'Привет! Я помощник PlotterFlow. Выбери частый вопрос ниже или напиши свой — я подскажу, а для живой поддержки и предложений всегда есть @PlotterFlow.' });
 }
 function renderChat() {
   const box = $('chatMsgs');
@@ -1624,7 +1697,7 @@ function replyChat(q) {
   pushChat('user', q);
   if (FAQ[q]) return setTimeout(() => pushChat('bot', FAQ[q]), 220);
   const low = q.toLowerCase();
-  let ans = 'Спасибо за вопрос! Для быстрого ответа от администратора напиши напрямую в @PlotterFlowBot в Telegram.';
+  let ans = 'Спасибо за вопрос! Для быстрого ответа от администратора или предложений напиши напрямую в @PlotterFlow в Telegram.';
   if (low.includes('оплат') || low.includes('цен') || low.includes('рубл') || low.includes('сом')) ans = FAQ['Как оплатить?'];
   else if (low.includes('usb') || low.includes('подключ') || low.includes('порт')) ans = FAQ['Не подключается по USB'];
   else if (low.includes('пер') || low.includes('z') || low.includes('подним')) ans = FAQ['Перо не поднимается'];
