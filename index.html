@@ -292,7 +292,6 @@ footer {
   display: flex; flex-direction: column; gap: 5px;
 }
 
-
 /* ---------- Toast Уведомления ---------- */
 #toastContainer {
   position: fixed; top: 70px; right: 20px; z-index: 100;
@@ -769,7 +768,7 @@ async function initLicense() {
       setLicenseStatus(`<span class="bad">${res.error || 'Ключ недействителен'}</span>`);
     }
   } catch (e) {
-    setLicenseStatus(`<span class="warn">Сервер проверки недоступен. Убедитесь, что бот запущен.</span>`);
+    setLicenseStatus(`<span class="warn">Сервер проверки недоступен. Убедитесь, что бот и HTTPS-туннель запущены.</span>`);
   }
 }
 
@@ -796,7 +795,7 @@ $('btnActivate').onclick = async () => {
       showToast(errMsg, 'bad', 5000);
     }
   } catch (e) {
-    const msg = 'Нет связи с сервером проверки ключей (92.6.208.18:8080).';
+    const msg = 'Нет связи с сервером проверки ключей. Проверьте, что бот и HTTPS-туннель запущены.';
     setLicenseStatus(`<span class="warn">${msg}</span>`);
     showToast(msg, 'bad', 5500);
   }
@@ -1173,9 +1172,11 @@ function route(es, pen, retr) {
 
 /* ---------- Построение текста ---------- */
 async function buildText() {
-  const K = 12, fam = $('ff').value, sz = +$('sz').value, lh = +$('lh').value;
+  const K = 12, fam = $('ff').value;
+  const sz = Math.max(1, +$('sz').value || 5.5);
+  const lh = Math.max(1, +$('lh').value || 5);
   const [PW, PH] = paper(), ml = +$('tl').value || 0, mt = +$('tt').value || 0, mr = +$('mr').value || 0;
-  const jt = +$('jt').value, jf = $('jf').checked;
+  const jt = +$('jt').value || 0, jf = $('jf').checked;
   $('genSt').textContent = 'Загружаю шрифт и считаю траектории...';
   await sleep(20);
   const txt = $('tx').value, math = $('md').value === 'm';
@@ -1233,9 +1234,11 @@ async function buildText() {
   const mkWord = str => {
     const segs = []; let last = 0;
     if (math) {
-      for (const m of str.matchAll(/(\d+)/g)) {
+      for (const m of str.matchAll(/\uE000(\d+)\uE001/g)) {
+        const entry = fr[+m[1]];
+        if (!entry) continue;
         if (m.index > last) segs.push({ s: str.slice(last, m.index) });
-        const [nu, de] = fr[+m[1]]; const wn = rw(nu, sf), wd = rw(de, sf);
+        const [nu, de] = entry; const wn = rw(nu, sf), wd = rw(de, sf);
         segs.push({ n: nu, d: de, wn, wd, w: Math.max(wn, wd) + 2 * pad }); last = m.index + m[0].length;
       }
     }
@@ -1551,8 +1554,10 @@ const dz = $('drop');
 dz.addEventListener('drop', e => { e.preventDefault(); load(e.dataTransfer.files[0]); });
 
 function genGcode() {
-  const up0 = $('pu').value.trim(), dn0 = $('pd').value.trim(), fd = $('fd').value, ft = $('ft').value;
-  const f = v => v.toFixed(2), dl = +$('pdl').value || 0;
+  const up0 = $('pu').value.trim(), dn0 = $('pd').value.trim();
+  const fd = Math.max(100, +$('fd').value || 2000);
+  const ft = Math.max(100, +$('ft').value || 5000);
+  const f = v => v.toFixed(2), dl = Math.max(0, +$('pdl').value || 0);
   const dw = dl > 0 ? `G4 P${dl}` : '', up = [up0, dw], dn = [dn0, dw], [zx, zy] = zero();
   const L = ['G21', 'G90', ...up];
   for (const s of placed()) {
