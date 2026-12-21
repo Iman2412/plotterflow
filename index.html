@@ -1094,7 +1094,10 @@ function skelStrokes(a, w, h, retr, pen0) {
   for (const { es } of list) {
     const st = route(es, pen, retr);
     for (const s of st) out.push(s);
-    pen = out[out.length - 1][out[out.length - 1].length - 1];
+    if (st.length && st[st.length - 1].length) {
+      const last = st[st.length - 1];
+      pen = last[last.length - 1];
+    }
   }
   return out;
 }
@@ -1248,9 +1251,9 @@ async function buildText() {
   };
   const lines = [];
   for (let par of txt.split('\n')) {
+    fr = [];
     if (math) {
       par = par.replace(/!=/g, '≠').replace(/<=/g, '≤').replace(/>=/g, '≥').replace(/->/g, '→').replace(/^\s*[*•]\s+/, '– ');
-      fr = [];
       par = par.replace(FR, (m, a, b, c, d) => { fr.push([unp(a !== undefined ? a : c), unp(b !== undefined ? b : d)]); return '\uE000' + (fr.length - 1) + '\uE001'; });
     }
     const ws = par.split(' ').filter(Boolean).map(mkWord);
@@ -1428,7 +1431,9 @@ function parseSVG(txt) {
 function parseG(txt) {
   const clean = txt.replace(/\(.*?\)|;.*$/gm, '');
   const zs = [...clean.matchAll(/Z\s*(-?\d*\.?\d+)/gi)].map(m => +m[1]);
-  const zmin = Math.min(...zs), zmax = Math.max(...zs), zmode = zs.length > 0 && zmin !== zmax, zth = (zmin + zmax) / 2;
+  const zmin = zs.length ? Math.min(...zs) : 0;
+  const zmax = zs.length ? Math.max(...zs) : 0;
+  const zmode = zs.length > 0 && zmin !== zmax, zth = (zmin + zmax) / 2;
   const zv = t => { const m = /Z\s*(-?\d*\.?\d+)/i.exec(t || ''); return m ? +m[1] : NaN; };
   const zU = zv($('pu') && $('pu').value), zD = zv($('pd') && $('pd').value), zset = isFinite(zU) && isFinite(zD) && zU !== zD;
   const mmode = !zmode && /^\s*M0?[345] /im.test(clean);
